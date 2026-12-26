@@ -27,6 +27,8 @@ const maiuscola = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export type Dettaglio = 'fonti' | 'sensori' | 'verifica' | 'clima' | null;
 
 const testoRischio = (tipo: string, livello: string) => { const n = RIS[tipo]![1]; return livello === 'probabile' ? n : `Forse ${n.toLowerCase()}`; };
+/** Nelle righe strette: «Gelo» è probabile, «Gelo?» è possibile. Il testo completo è nel foglio del giorno e per chi usa la lettura vocale. */
+const breveRischio = (tipo: string, livello: string) => (tipo === 'pioggia' ? 'Pioggia' : tipo === 'vento' ? 'Vento' : RIS[tipo]![1]) + (livello === 'probabile' ? '' : '?');
 const colpa = (v: { livello: string; gravita: number }) => (v.livello === 'probabile' && v.gravita >= 2 ? 'r' : 'a');
 
 /** Ora corrente interpolata fra due ore, cielo, giorno o notte. */
@@ -47,7 +49,7 @@ export function Meteo({ impostazioni, dettaglio, apriDettaglio, apriLavori }: { 
   const ag = async () => { await aggiornaMeteo(true); const ko = S.esiti.filter((e) => !e.ok); brindisi(ko.length ? `${ko.length} fonti non hanno risposto` : 'Dati aggiornati'); };
   const mis = p.schede.filter((s) => s.impiego !== 'esclusa' && s.letture.temp && ora - s.letture.temp.t < 2 * ORA).sort((x, y) => x.distanza - y.distanza)[0];
   return <>
-    <header class="testa"><div><h1>{L.nome}</h1><p class="stato">{S.caricaMeteo ? 'Aggiornamento in corso…' : S.meteoIl ? `Aggiornato ${quando(S.meteoIl, ora)}` : 'Mai aggiornato'}{!L.confermato && '. Posizione da confermare'}</p></div>
+    <header class="testa"><div><h1>{L.nome}</h1><p class="stato">{S.caricaMeteo ? 'Aggiornamento in corso…' : S.meteoIl ? `Aggiornato ${quando(S.meteoIl, ora).replace('oggi ', '')}` : 'Mai aggiornato'}{!L.confermato && '. Posizione da confermare'}</p></div>
       <button class="tondo" onClick={() => void ag()} disabled={S.caricaMeteo} aria-label="Aggiorna i dati"><span class={S.caricaMeteo ? 'gira' : ''} style="display:grid"><Icona n="aggiorna" /></span></button><button class="tondo" onClick={impostazioni} aria-label="Impostazioni"><Icona n="impost" /></button></header>
     <section class="adesso" style={`background:${colore(q.c, q.notte)}`} aria-label="Tempo adesso e stanotte">
       <button class="ora" onClick={() => oggi && sel(oggi)} aria-label={`Adesso ${q.temp == null ? 'temperatura non disponibile' : intero(q.temp)}, ${NOME_CIELO[q.c]}. Apri i dettagli di oggi`}><span class="gradone">{q.temp == null ? '–' : intero(q.temp)}</span><span><span class="che" style="display:block">{NOME_CIELO[q.c]}</span>{tx != null && tn != null && <span class="maxmin">Max {intero(tx)}, min {intero(tn)}</span>}</span><Simbolo c={q.c} notte={q.notte} d={58} />{pioggia && <span class="arrivo">{pioggia}</span>}</button>
@@ -114,7 +116,7 @@ function FoglioNotte({ p, ora, chiudi }: { p: Piano; ora: number; chiudi: () => 
 function Giorni({ p, su }: { p: Piano; su: (g: GiornoPiano) => void }) {
   const [tutti, st] = useState(false), L = S.imp.luogo, oggi = dataISO(adesso()), futuri = p.giorni.filter((g) => g.data > oggi), vis = futuri.slice(0, tutti ? 16 : 7);
   return <section aria-label="Prossimi giorni"><h2 class="vis">Prossimi giorni</h2>{!vis.length ? <div class="stacco"><Nota ico="info">Nessuna previsione disponibile. Tocca Aggiorna quando hai rete.</Nota></div> : <><ul class="lista giorni">{vis.map((g) => { const d = parti(daData(g.data, 12)), s = sole(L.lat, L.lon, g.data), c = cieloGiorno(g.giorno, s.alba, s.tramonto), a = g.giorno.tmin?.med, b = g.giorno.tmax?.med, r = g.zone.flatMap((z) => z.voci).sort((x, y) => y.gravita - x.gravita || (y.livello === 'probabile' ? 1 : 0) - (x.livello === 'probabile' ? 1 : 0))[0], pr = g.giorno.prob ?? 0, nome = g.data === piuGiorni(oggi, 1) ? 'Domani' : `${maiuscola(GIORNI_BREVI[d.dow]!)} ${d.giorno}`;
-    return <li><button onClick={() => su(g)} aria-label={`${nome}: ${NOME_CIELO[c]}${a != null && b != null ? `, da ${intero(a)} a ${intero(b)}` : ''}${pr >= 10 ? `, pioggia ${Math.round(pr)}%` : ''}${r ? `. ${RIS[r.tipo]![1]} ${r.livello}` : ''}`}><b>{nome}</b><Simbolo c={c} d={28} /><span class={`cie ${r ? colpa(r) : ''}`}>{r ? testoRischio(r.tipo, r.livello) : c === 'poco' ? 'Poche nubi' : NOME_CIELO[c]}</span><span class="acq">{pr >= 10 ? `${Math.round(pr / 5) * 5}%` : ''}</span><span class="lo">{a != null ? intero(a) : '–'}</span><span class="hi">{b != null ? intero(b) : '–'}</span></button></li>; })}
+    return <li><button onClick={() => su(g)} aria-label={`${nome}: ${NOME_CIELO[c]}${a != null && b != null ? `, da ${intero(a)} a ${intero(b)}` : ''}${pr >= 10 ? `, pioggia ${Math.round(pr)}%` : ''}${r ? `. ${RIS[r.tipo]![1]} ${r.livello}` : ''}`}><b>{nome}</b><Simbolo c={c} d={28} /><span class={`cie ${r ? colpa(r) : ''}`}>{r ? breveRischio(r.tipo, r.livello) : c === 'poco' ? 'Poche nubi' : NOME_CIELO[c]}</span><span class="acq">{pr >= 10 ? `${Math.round(pr / 5) * 5}%` : ''}</span><span class="lo">{a != null ? intero(a) : '–'}</span><span class="hi">{b != null ? intero(b) : '–'}</span></button></li>; })}
     {futuri.length > 7 && <li><button class="altro" onClick={() => st(!tutti)}>{tutti ? 'Mostra una settimana' : `Mostra ${futuri.length} giorni`}</button></li>}</ul>{tutti && <p class="coda">Dopo il settimo giorno è solo una tendenza.</p>}</>}</section>;
 }
 function Consigli({ p, ora }: { p: Piano; ora: number }) {

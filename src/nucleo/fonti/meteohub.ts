@@ -17,6 +17,13 @@ export function urlOsservazioni(f: Famiglia, da: number, a: number, lat: number,
   return `${origine}/api/observations?${p}`;
 }
 
+/** MeteoHub accetta al massimo 3 giorni per richiesta (visto dal vivo il 26/12/2026): il periodo si divide in finestre che iniziano a ore intere. */
+export function finestre(da: number, a: number): [number, number][] {
+  const r: [number, number][] = []; for (let x = Math.floor(da / ORA) * ORA; x < a; x += 71 * ORA) r.push([x, Math.min(a, x + 71 * ORA)]); return r;
+}
+/** Un'ora di pioggia letta a metà non deve sostituire la stessa ora già completa. */
+export const piuCompleta = (vecchia: Osservazione | undefined, nuova: Osservazione): Osservazione => (vecchia && nuova.var === 'pioggia' && (vecchia.dur ?? 0) > (nuova.dur ?? 0) ? vecchia : nuova);
+
 const CODICI: Record<string, { var: GrandezzaOss; conv: (v: number) => number; lev: string }> = {
   B12101: { var: 'temp', conv: (v) => Math.round((v - 273.15) * 10) / 10, lev: '103,2000,0,0' },
   B13003: { var: 'ur', conv: (v) => v, lev: '103,2000,0,0' },

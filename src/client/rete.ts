@@ -1,6 +1,6 @@
 import type { IdModello, Impostazioni, Osservazione, SerieModello, Stazione, Zona } from '../nucleo/tipi.ts';
 import { ID_MODELLI, leggiEmissione, leggiPrevisione, MODELLI, peso, urlMeta, urlPrevisione, urlQuota, variabili } from '../nucleo/fonti/openmeteo.ts';
-import { leggiOsservazioni, urlOsservazioni } from '../nucleo/fonti/meteohub.ts';
+import { finestre, leggiOsservazioni, piuCompleta, urlOsservazioni } from '../nucleo/fonti/meteohub.ts';
 import { chiavePunto } from '../nucleo/piano.ts';
 import { distanzaKm } from '../nucleo/sole.ts';
 import { dataISO, GIORNO, ORA } from '../nucleo/tempo.ts';
@@ -8,7 +8,7 @@ import { leggi, scrivi } from './db.ts';
 
 export async function prendi(u: string, ms = 20000, o: RequestInit = {}): Promise<any> {
   let r: Response; try { r = await fetch(u, { ...o, signal: AbortSignal.timeout(ms) }); } catch (e) { throw new Error((e as Error).name === 'TimeoutError' ? 'Nessuna risposta in tempo' : 'Connessione non riuscita'); }
-  if (!r.ok) { let m = ''; try { const j = await r.json(); m = j.errore ?? j.reason ?? ''; } catch { /* senza dettagli */ } throw Object.assign(new Error(m || `Risposta ${r.status}`), { stato: r.status }); }
+  if (!r.ok) { let m = ''; try { const j = await r.json(); m = typeof j === 'string' ? j : (j.errore ?? j.reason ?? ''); } catch { /* senza dettagli */ } throw Object.assign(new Error(m || `Risposta ${r.status}`), { stato: r.status }); }
   return r.json();
 }
 const TETTO = 400;
@@ -43,9 +43,13 @@ export async function aggiornaOsservazioni(p: PuntoMeteo, raggio: number, prima:
   const ultimaPioggia = Math.max(0, ...prima.osservazioni.filter((o) => o.var === 'pioggia').map((o) => o.t)), r1 = raggio + 6;
   await Promise.all(([['termo', ora - 4 * ORA, r1, 'temperatura e umidità'], ['vento', ora - 2 * ORA, r1, 'vento'], ['pioggia', Math.max(ora - 7 * GIORNO, ultimaPioggia - 2 * ORA), raggio, 'pioggia']] as const).map(async ([f, da, km, nome]) => {
     try {
-      const r = leggiOsservazioni(await prendi(urlOsservazioni(f, da, ora, p.lat, p.lon, km), 25000));
-      for (const s of r.stazioni) { const q = QUOTE[s.nome]; st.set(s.id, { ...s, quota: s.quota ?? st.get(s.id)?.quota ?? q ?? null }); } for (const o of r.osservazioni) os.set(`${o.st}|${o.var}|${o.t}`, o);
-      esiti.push({ fonte: `MeteoHub, ${nome}`, ok: r.osservazioni.length > 0, t: ora, messaggio: r.osservazioni.length ? `${r.stazioni.length} stazioni entro ${km} km` : 'Nessuna lettura recente in zona' });
+      // Dalla finestra più vecchia: se una fallisce ci si ferma lì e la prossima volta si riparte da quel punto, senza lasciare buchi.
+      let letture = 0; const nomi = new Set<string>();
+      for (const [x, y] of finestre(da, ora)) {
+        const r = leggiOsservazioni(await prendi(urlOsservazioni(f, x, y, p.lat, p.lon, km), 25000)); letture += r.osservazioni.length;
+        for (const s of r.stazioni) { const q = QUOTE[s.nome]; nomi.add(s.id); st.set(s.id, { ...s, quota: s.quota ?? st.get(s.id)?.quota ?? q ?? null }); } for (const o of r.osservazioni) { const k = `${o.st}|${o.var}|${o.t}`; os.set(k, piuCompleta(os.get(k), o)); }
+      }
+      esiti.push({ fonte: `MeteoHub, ${nome}`, ok: letture > 0, t: ora, messaggio: letture ? `${nomi.size} stazioni entro ${km} km` : 'Nessuna lettura recente in zona' });
     } catch (e) { esiti.push({ fonte: `MeteoHub, ${nome}`, ok: false, t: ora, messaggio: (e as Error).message }); }
   }));
   const osservazioni = [...os.values()].filter((o) => ora - o.t < (o.var === 'pioggia' ? 14 * GIORNO : 12 * ORA)), vive = new Set(osservazioni.map((o) => o.st));

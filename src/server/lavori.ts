@@ -61,9 +61,9 @@ async function lavoroModello(am: Ambiente, p: Punto, m: IdModello, ora: number):
 }
 async function lavoroOsservazioni(am: Ambiente, f: Famiglia, imp: Impostazioni, ora: number): Promise<number> {
   const p = punti(imp, [])[0]!, u = await am.db.una<{ t: number }>(`SELECT MAX(o.t) AS t FROM osservazioni o WHERE o.var = ?`, f === 'pioggia' ? 'pioggia' : 'temp');
-  const da = Math.max(ora - (f === 'pioggia' ? 48 : 6) * ORA, (u?.t ?? 0) - ORA), r = leggiOsservazioni(await json(am, urlOsservazioni(f, da, ora, p.lat, p.lon, imp.raggi[0] + 6, am.origini?.meteohub ?? ORIGINE_METEOHUB)));
+  const da = Math.floor(Math.max(ora - (f === 'pioggia' ? 48 : 6) * ORA, (u?.t ?? 0) - ORA) / ORA) * ORA, r = leggiOsservazioni(await json(am, urlOsservazioni(f, da, ora, p.lat, p.lon, imp.raggi[0] + 6, am.origini?.meteohub ?? ORIGINE_METEOHUB)));
   await molte(am.db, 'stazioni', ['id', 'json', 'visto'], r.stazioni.map((s) => [s.id, JSON.stringify(s), ora]), `ON CONFLICT (id) DO UPDATE SET visto = excluded.visto`);
-  await molte(am.db, 'osservazioni', ['st', 'var', 't', 'v', 'dur', 'q', 'motivo'], r.osservazioni.filter((o) => f === 'pioggia' || o.t % (30 * 60000) === 0 || o.t > ora - 40 * 60000).map((o) => [o.st, o.var, o.t, o.v, o.dur ?? null, o.q, o.motivo ?? null]), `ON CONFLICT (st, var, t) DO UPDATE SET v = excluded.v, dur = excluded.dur, q = excluded.q`);
+  await molte(am.db, 'osservazioni', ['st', 'var', 't', 'v', 'dur', 'q', 'motivo'], r.osservazioni.filter((o) => f === 'pioggia' || o.t % (30 * 60000) === 0 || o.t > ora - 40 * 60000).map((o) => [o.st, o.var, o.t, o.v, o.dur ?? null, o.q, o.motivo ?? null]), `ON CONFLICT (st, var, t) DO UPDATE SET v = excluded.v, dur = excluded.dur, q = excluded.q WHERE excluded.dur IS NULL OR osservazioni.dur IS NULL OR excluded.dur >= osservazioni.dur`);
   if (r.osservazioni.length) await sporca(am.db);
   return ora + (f === 'pioggia' ? ORA : ORA / 2);
 }

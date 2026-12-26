@@ -29,8 +29,10 @@ export class Mondo {
       return J({ elevation: 195, hourly: { time: Array.from({ length: s.n }, (_, k) => (s.t0 + k * ORA) / 1000), ...Object.fromEntries(variabili(m).map((v) => [NOMI[v]!, s.var[v]])) } });
     }
     if (u.pathname === '/api/observations') {
+      const [da, a] = [...u.searchParams.get('q')!.matchAll(/=(\d{4}-\d\d-\d\d \d\d:\d\d)/g)].map((x) => Date.parse(x[1]!.replace(' ', 'T') + 'Z')) as [number, number];
+      if (a - da > 3 * 24 * ORA) return J('maximum 3 days can be requested', 401);
       const t = Math.floor(this.ora / 600000) * 600000, ref = (x: number) => new Date(x).toISOString().slice(0, 19), s = serieFinta('ecmwf_ifs', this.ora, this.scenario), v = s.var.temp![Math.round((t - s.t0) / ORA)]!, st = (n: string, lat: number, lon: number, prod: any[]) => ({ stat: { lat, lon, net: 'dpcn-umbria', details: [{ var: 'B01019', val: n }] }, prod });
-      if (/B13011/.test(u.searchParams.get('q')!)) return J({ descr: {}, data: [st('Bevagna', 42.94403, 12.63867, [{ var: 'B13011', lev: '1,0,0,0', trange: '1,0,3600', val: [1, 2, 3].map((k) => ({ val: 0, ref: ref(Math.floor(t / ORA) * ORA - k * ORA), rel: 1 })) }])] });
+      if (/B13011/.test(u.searchParams.get('q')!)) return J({ descr: {}, data: [st('Bevagna', 42.94403, 12.63867, [{ var: 'B13011', lev: '1,0,0,0', trange: '1,0,60', val: Array.from({ length: Math.max(0, Math.floor((Math.min(a, t) - da) / 60000) + 1) }, (_, k) => ({ val: 0, ref: ref(da + k * 60000), rel: 1 })) }])] });
       return J({ descr: {}, data: [['Bevagna', 42.94403, 12.63867], ['Bastia Umbra', 43.06102, 12.54195]].map(([n, a, b]) => st(n as string, a as number, b as number, [{ var: 'B12101', lev: '103,2000,0,0', trange: '254,0,0', val: [{ val: v + 273.15, ref: ref(t), rel: 1 }] }])) });
     }
     return J({}, 404);

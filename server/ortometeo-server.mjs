@@ -2336,9 +2336,9 @@ async function lavoroModello(am2, p, m, ora) {
 }
 async function lavoroOsservazioni(am2, f, imp, ora) {
   const p = punti(imp, [])[0], u = await am2.db.una(`SELECT MAX(o.t) AS t FROM osservazioni o WHERE o.var = ?`, f === "pioggia" ? "pioggia" : "temp");
-  const da = Math.max(ora - (f === "pioggia" ? 48 : 6) * ORA, (u?.t ?? 0) - ORA), r = leggiOsservazioni(await json(am2, urlOsservazioni(f, da, ora, p.lat, p.lon, imp.raggi[0] + 6, am2.origini?.meteohub ?? ORIGINE_METEOHUB)));
+  const da = Math.floor(Math.max(ora - (f === "pioggia" ? 48 : 6) * ORA, (u?.t ?? 0) - ORA) / ORA) * ORA, r = leggiOsservazioni(await json(am2, urlOsservazioni(f, da, ora, p.lat, p.lon, imp.raggi[0] + 6, am2.origini?.meteohub ?? ORIGINE_METEOHUB)));
   await molte(am2.db, "stazioni", ["id", "json", "visto"], r.stazioni.map((s) => [s.id, JSON.stringify(s), ora]), `ON CONFLICT (id) DO UPDATE SET visto = excluded.visto`);
-  await molte(am2.db, "osservazioni", ["st", "var", "t", "v", "dur", "q", "motivo"], r.osservazioni.filter((o) => f === "pioggia" || o.t % (30 * 6e4) === 0 || o.t > ora - 40 * 6e4).map((o) => [o.st, o.var, o.t, o.v, o.dur ?? null, o.q, o.motivo ?? null]), `ON CONFLICT (st, var, t) DO UPDATE SET v = excluded.v, dur = excluded.dur, q = excluded.q`);
+  await molte(am2.db, "osservazioni", ["st", "var", "t", "v", "dur", "q", "motivo"], r.osservazioni.filter((o) => f === "pioggia" || o.t % (30 * 6e4) === 0 || o.t > ora - 40 * 6e4).map((o) => [o.st, o.var, o.t, o.v, o.dur ?? null, o.q, o.motivo ?? null]), `ON CONFLICT (st, var, t) DO UPDATE SET v = excluded.v, dur = excluded.dur, q = excluded.q WHERE excluded.dur IS NULL OR osservazioni.dur IS NULL OR excluded.dur >= osservazioni.dur`);
   if (r.osservazioni.length) await sporca(am2.db);
   return ora + (f === "pioggia" ? ORA : ORA / 2);
 }
@@ -2465,7 +2465,7 @@ async function passo(am2) {
 }
 
 // src/server/app.ts
-var VERSIONE = "1.2.0";
+var VERSIONE = "1.2.1";
 var CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type, x-consenso", "access-control-allow-methods": "GET, POST, DELETE, OPTIONS", "access-control-max-age": "86400" };
 var risposta = (d, stato = 200) => new Response(JSON.stringify(d), { status: stato, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...CORS } });
 var Errore = class extends Error {

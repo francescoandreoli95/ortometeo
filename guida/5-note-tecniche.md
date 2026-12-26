@@ -49,7 +49,7 @@ Ogni colore ha un significato: verde per comandi e «fatto», arancio per «impo
 | Fonte | Uso | Condizioni |
 |---|---|---|
 | [Open-Meteo](https://open-meteo.com/en/docs) | ICON-2I, ECMWF IFS, ICON-EU, GFS | Gratis non commerciale, 10.000 chiamate al giorno, CC BY 4.0. Tetto dell'app: 800 sul servizio, 400 sul telefono |
-| [MeteoHub](https://meteohub.agenziaitaliameteo.it/) | Osservazioni ogni 10–60 minuti | Senza chiave per gli ultimi 10 giorni, CC BY 4.0 |
+| [MeteoHub](https://meteohub.agenziaitaliameteo.it/) | Osservazioni ogni 10–60 minuti | Senza chiave per gli ultimi 10 giorni, al massimo 3 giorni per richiesta, CC BY 4.0 |
 | [Open Data Umbria](https://dati.regione.umbria.it/) | Clima e serie storiche | CC BY 4.0 |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) | Mappa | ODbL, uso leggero |
 | [Pl@ntNet](https://my.plantnet.org/) | Solo se lo accendi | 500 al giorno, non commerciale |

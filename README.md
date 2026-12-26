@@ -20,8 +20,8 @@ Situazione al 26 dicembre 2026. Tre livelli diversi:
 | Funzione | Stato | Prova eseguita | Limite | Cosa serve |
 |---|---|---|---|---|
 | Piano del giorno: gelo, caldo, acqua, vento, pioggia | Codice pronto | Prove automatiche e app in Chrome con fonti simulate | Soglie prudenziali: osserva le tue piante | Niente |
-| Previsioni di 4 modelli (Open-Meteo) | Codice pronto | Nomi, orizzonti e variabili verificati sul sito della fonte per Cannara | L'app non ha ancora interrogato la fonte dal vivo | Aprire l'app pubblicata |
-| Stazioni in tempo reale (MeteoHub) | Connessione letta | Risposta reale salvata e usata nelle prove | Vicino a Cannara: Bevagna 7 km, Bastia 8 km. Solo ultimi 10 giorni | Aprire l'app pubblicata |
+| Previsioni di 4 modelli (Open-Meteo) | Operativo | L'app pubblicata ha ricevuto i 4 modelli per Cannara il 26/12/2026 | Uso non commerciale | Niente |
+| Stazioni in tempo reale (MeteoHub) | Operativo | L'app pubblicata ha letto Bevagna e Bastia Umbra il 26/12/2026 | Bevagna 7 km, Bastia 8 km. Solo ultimi 10 giorni, al massimo 3 per richiesta | Niente |
 | Clima storico (Open Data Umbria) | Operativo | Calcolato dagli archivi reali della Regione | Cannara ha pluviometro, non termometro; la sua pioggia si ferma al 15/09/2026 | Niente |
 | Luna, semine e lavori | Codice pronto | 49 fasi del 2027 confrontate con la tavola dell'osservatorio navale USA: scarto entro 2 minuti. Meteo e stagione provati con dati simulati | La luna è tradizione, senza prove scientifiche. Mesi indicativi per il Centro Italia, presi da calendari italiani; per rinvasi e diserbo è pratica comune | Niente |
 | Archivio piante, foto, diario | Codice pronto | Salvataggio, ricarica, copia e ripristino in Chrome | I dati stanno sul telefono: fai una copia ogni tanto | Niente |
