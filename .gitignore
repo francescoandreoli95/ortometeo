@@ -1,0 +1,7 @@
+node_modules/
+dati-locali/
+.dev.vars
+.env
+.wrangler/
+*.sqlite*
+.DS_Store

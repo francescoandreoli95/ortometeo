@@ -1,0 +1,48 @@
+{
+  "name": "ortometeo",
+  "version": "1.2.0",
+  "private": true,
+  "description": "OrtoMeteo Cannara: cosa fare per orto, giardino e vasi prima di sera. App web personale, gratuita e non commerciale.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "node strumenti/costruisci.mjs",
+    "controlla": "tsc -p .",
+    "test": "node --test test/piano.test.ts test/luna.test.ts test/fonti.test.ts test/notifiche.test.ts test/servizio-sqlite.test.ts",
+    "test:d1": "node --test test/servizio-d1.test.ts",
+    "collaudo": "node collaudo/app.ts",
+    "avvia": "node server/ortometeo-server.mjs",
+    "aggiorna": "node server/ortometeo-server.mjs --aggiorna",
+    "deploy": "wrangler deploy",
+    "webkit": "node collaudo/webkit.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^6.0.0",
+    "leaflet": "1.9.4",
+    "lucide-static": "1.96.0",
+    "preact": "11.3.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261223.1",
+    "@types/leaflet": "1.9.23",
+    "@types/node": "26.6.12",
+    "esbuild": "0.28.2",
+    "http_ece": "1.2.3",
+    "typescript": "7.1.2",
+    "web-push": "4.0.0",
+    "wrangler": "4.177.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "DB": {
+        "description": "Archivio del servizio: piano gratuito D1, nessuna carta richiesta."
+      },
+      "CODICE_ATTIVAZIONE": {
+        "description": "Inventa una frase di almeno 10 caratteri, senza spazi. La scriverai una sola volta nell'app, in Impostazioni, Avvisi."
+      }
+    }
+  }
+}

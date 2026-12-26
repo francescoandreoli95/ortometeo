@@ -1,0 +1,56 @@
+import type { IdModello, Impostazioni, Osservazione, SerieModello, Stazione, Zona } from '../nucleo/tipi.ts';
+import { ID_MODELLI, leggiEmissione, leggiPrevisione, MODELLI, peso, urlMeta, urlPrevisione, urlQuota, variabili } from '../nucleo/fonti/openmeteo.ts';
+import { leggiOsservazioni, urlOsservazioni } from '../nucleo/fonti/meteohub.ts';
+import { chiavePunto } from '../nucleo/piano.ts';
+import { distanzaKm } from '../nucleo/sole.ts';
+import { dataISO, GIORNO, ORA } from '../nucleo/tempo.ts';
+import { leggi, scrivi } from './db.ts';
+
+export async function prendi(u: string, ms = 20000, o: RequestInit = {}): Promise<any> {
+  let r: Response; try { r = await fetch(u, { ...o, signal: AbortSignal.timeout(ms) }); } catch (e) { throw new Error((e as Error).name === 'TimeoutError' ? 'Nessuna risposta in tempo' : 'Connessione non riuscita'); }
+  if (!r.ok) { let m = ''; try { const j = await r.json(); m = j.errore ?? j.reason ?? ''; } catch { /* senza dettagli */ } throw Object.assign(new Error(m || `Risposta ${r.status}`), { stato: r.status }); }
+  return r.json();
+}
+const TETTO = 400;
+async function conta(n: number, ora: number): Promise<void> {
+  const g = dataISO(ora), c = (await leggi<{ g: string; n: number }>('kv', 'consumo')) ?? { g, n: 0 }, t = c.g === g ? c.n : 0;
+  if (t + n > TETTO) throw new Error('Limite giornaliero prudenziale raggiunto: si riparte domani'); await scrivi('kv', { g, n: t + n }, 'consumo');
+}
+export interface PuntoMeteo { chiave: string; lat: number; lon: number; quota: number | null }
+export function punti(imp: Impostazioni, zone: Zona[]): PuntoMeteo[] {
+  const a = (v: number) => (imp.approssima ? Math.round(v * 100) / 100 : v), L = imp.luogo, p: PuntoMeteo[] = [{ chiave: '*', lat: a(L.lat), lon: a(L.lon), quota: L.quota }];
+  for (const z of zone) if (!z.eliminato && distanzaKm(z.lat, z.lon, L.lat, L.lon) > 3 && p.length < 3 && !p.some((x) => x.chiave === chiavePunto(z.lat, z.lon))) p.push({ chiave: chiavePunto(z.lat, z.lon), lat: a(z.lat), lon: a(z.lon), quota: z.quota });
+  return p;
+}
+export interface EsitoFonte { fonte: string; ok: boolean; t: number; messaggio: string }
+/** Scarica solo ciò che è cambiato. Se una fonte non risponde resta la corsa precedente, con la sua età. */
+export async function aggiornaModelli(pp: PuntoMeteo[], prima: Record<string, SerieModello[]>, ora: number, forza: boolean): Promise<{ serie: Record<string, SerieModello[]>; esiti: EsitoFonte[] }> {
+  const emissioni: Partial<Record<IdModello, number | null>> = {}; await Promise.all(ID_MODELLI.map(async (m) => { try { emissioni[m] = leggiEmissione(await prendi(urlMeta(m), 9000)); } catch { emissioni[m] = null; } }));
+  const serie: Record<string, SerieModello[]> = {}, esiti: EsitoFonte[] = [];
+  for (const p of pp) {
+    const v = prima[p.chiave] ?? [];
+    serie[p.chiave] = (await Promise.all(ID_MODELLI.map(async (m) => {
+      const old = v.find((s) => s.modello === m), em = emissioni[m] ?? null, nome = `${MODELLI[m].nome} (${MODELLI[m].ente})`;
+      if (old && !forza && ((em != null && old.emissione === em && ora - old.scaricata < 10 * ORA) || (em == null && ora - old.scaricata < 3 * ORA))) return old;
+      try { await conta(peso(variabili(m).length, MODELLI[m].giorni + 7), ora); const s = leggiPrevisione(await prendi(urlPrevisione(m, p.lat, p.lon, p.quota)), m, ora, em); if (p.chiave === '*') esiti.push({ fonte: nome, ok: true, t: ora, messaggio: `Previsioni fino a ${Math.round((s.t0 + s.n * ORA - ora) / GIORNO)} giorni` }); return s; }
+      catch (e) { if (p.chiave === '*') esiti.push({ fonte: nome, ok: false, t: ora, messaggio: (e as Error).message }); return old ?? null; }
+    }))).filter((s): s is SerieModello => !!s && ora - s.scaricata < 4 * GIORNO);
+  }
+  return { serie, esiti };
+}
+export async function aggiornaOsservazioni(p: PuntoMeteo, raggio: number, prima: { stazioni: Stazione[]; osservazioni: Osservazione[] }, ora: number): Promise<{ stazioni: Stazione[]; osservazioni: Osservazione[]; esiti: EsitoFonte[] }> {
+  const esiti: EsitoFonte[] = [], st = new Map(prima.stazioni.map((s) => [s.id, s])), os = new Map(prima.osservazioni.map((o) => [`${o.st}|${o.var}|${o.t}`, o]));
+  const ultimaPioggia = Math.max(0, ...prima.osservazioni.filter((o) => o.var === 'pioggia').map((o) => o.t)), r1 = raggio + 6;
+  await Promise.all(([['termo', ora - 4 * ORA, r1, 'temperatura e umidità'], ['vento', ora - 2 * ORA, r1, 'vento'], ['pioggia', Math.max(ora - 7 * GIORNO, ultimaPioggia - 2 * ORA), raggio, 'pioggia']] as const).map(async ([f, da, km, nome]) => {
+    try {
+      const r = leggiOsservazioni(await prendi(urlOsservazioni(f, da, ora, p.lat, p.lon, km), 25000));
+      for (const s of r.stazioni) { const q = QUOTE[s.nome]; st.set(s.id, { ...s, quota: s.quota ?? st.get(s.id)?.quota ?? q ?? null }); } for (const o of r.osservazioni) os.set(`${o.st}|${o.var}|${o.t}`, o);
+      esiti.push({ fonte: `MeteoHub, ${nome}`, ok: r.osservazioni.length > 0, t: ora, messaggio: r.osservazioni.length ? `${r.stazioni.length} stazioni entro ${km} km` : 'Nessuna lettura recente in zona' });
+    } catch (e) { esiti.push({ fonte: `MeteoHub, ${nome}`, ok: false, t: ora, messaggio: (e as Error).message }); }
+  }));
+  const osservazioni = [...os.values()].filter((o) => ora - o.t < (o.var === 'pioggia' ? 14 * GIORNO : 12 * ORA)), vive = new Set(osservazioni.map((o) => o.st));
+  return { stazioni: [...st.values()].filter((s) => vive.has(s.id)), osservazioni, esiti };
+}
+/** Quote pubblicate da MeteoHub nelle schede delle stazioni, lette il 26/12/2026. Evitano una richiesta per stazione. */
+const QUOTE: Record<string, number> = { Bevagna: 205, 'Bastia Umbra': 197, 'La Bolsella': 696, Foligno: 222, Armenzano: 725, Petrignano: 210, 'Ponte Nuovo di Torg.': 182, Bastardo: 325, Pianello: 249, 'La Bruna': 247 };
+export async function quotaPunto(lat: number, lon: number): Promise<number | null> { try { const j = await prendi(urlQuota([{ lat, lon }]), 9000), q = j?.elevation?.[0]; return typeof q === 'number' ? Math.round(q) : null; } catch { return null; } }

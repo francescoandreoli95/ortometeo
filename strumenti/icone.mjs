@@ -1,0 +1,5 @@
+// Rigenera le icone PNG da pubblico/icone/*.svg (serve Playwright, solo se cambi il disegno).
+import { createRequire } from 'node:module'; import { readFileSync } from 'node:fs';
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright'); const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), p = await b.newPage(); const svg = readFileSync('pubblico/icone/icona.svg', 'utf8'), badge = readFileSync('pubblico/icone/badge.svg', 'utf8');
+for (const [n, l, s, m] of [['icona-192', 192, svg, 1], ['icona-512', 512, svg, 1], ['icona-180', 180, svg, 1], ['icona-mask-512', 512, svg, 1], ['badge', 96, badge, 0.9]]) { await p.setViewportSize({ width: l, height: l }); await p.setContent(`<style>body{margin:0;background:${n === 'badge' ? 'transparent' : '#6CC9FF'};display:grid;place-items:center;height:${l}px;overflow:hidden}svg{width:${l * m}px;height:${l * m}px}</style>${s}`); await p.screenshot({ path: `pubblico/icone/${n}.png`, omitBackground: n === 'badge' }); }
+await b.close();

@@ -1,0 +1,5 @@
+import { navigatore } from './banco.ts'; import { resolve } from 'node:path';
+const b = await navigatore(), D = process.env.DOVE ?? '/tmp/ante', L = Number(process.env.L ?? 390), c = await b.newContext({ viewport: { width: L, height: 844 }, deviceScaleFactor: 1.5, isMobile: L < 700, hasTouch: true, locale: 'it-IT', timezoneId: 'Europe/Rome' }), p = await c.newPage(), er: string[] = []; p.on('pageerror', (e: Error) => er.push(e.message)); p.on('console', (x: any) => x.type() === 'error' && er.push(x.text())); const rete: string[] = []; p.on('request', (r: any) => /^http/.test(r.url()) && rete.push(r.url()));
+await p.goto('file://' + resolve('anteprima/index.html')); await p.waitForTimeout(500);
+for (let i = 0; i < 8; i++) { await p.locator('.banda select').selectOption(String(i)); await p.waitForTimeout(200); await p.screenshot({ path: `${D}/s${i}.png`, fullPage: true }); const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (o > 0) console.log('deborda', i, o); }
+console.log(er, rete); await b.close();
