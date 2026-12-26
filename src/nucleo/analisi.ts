@@ -1,6 +1,6 @@
 // Temperatura, umidità e pioggia nel punto del campo da TUTTE le stazioni della zona: media pesata, con ogni lettura riportata alla quota del campo.
 // Statistica classica (regressione e medie pesate). Pesi scelti il 26/12/2026 togliendo una stazione alla volta e ricostruendola dalle altre:
-// 21 stazioni di pianura, 72 ore, errore medio 0,74 °C contro 0,86 della mediana di tre stazioni e 1,70 della media semplice.
+// 22 stazioni di pianura, 72 ore, errore medio 0,75 °C contro 0,87 della mediana di tre stazioni. La media semplice di tutte arrivava a 1,70.
 import type { Osservazione, Stazione } from './tipi.ts';
 import { distanzaKm } from './sole.ts';
 import { ORA } from './tempo.ts';

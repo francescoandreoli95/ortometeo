@@ -94,7 +94,9 @@ export function aggiornaMeteo(forza = false): Promise<void> {
   tentativo = ora; S.caricaMeteo = true; avvisa();
   return (inCorso = (async () => {
     try {
-      const pp = punti(S.imp, S.zone), [m, o] = await Promise.all([aggiornaModelli(pp, S.serie, ora, false), aggiornaOsservazioni(pp[0]!, S, ora), aggiornaTerreno(ora)]);
+      // La quota serve alle previsioni: la prima volta si aspetta, poi si aggiorna insieme al resto.
+      const terreno = aggiornaTerreno(ora); if (S.imp.luogo.quota == null) await terreno;
+      const pp = punti(S.imp, S.zone), [m, o] = await Promise.all([aggiornaModelli(pp, S.serie, ora, false), aggiornaOsservazioni(pp[0]!, S, ora), terreno]);
       S.serie = m.serie; S.stazioni = o.stazioni; S.osservazioni = o.osservazioni; const nuovi = [...m.esiti, ...o.esiti], nomi = new Set(nuovi.map((e) => e.fonte)); S.esiti = [...nuovi, ...S.esiti.filter((e) => !nomi.has(e.fonte))].sort((a, b) => a.fonte.localeCompare(b.fonte));
       if (m.esiti.some((e) => e.ok) || (!m.esiti.length && m.serie['*']?.length)) S.meteoIl = ora; // «Aggiornato» vale per le previsioni, non per le sole stazioni
       await Promise.all([scrivi('kv', S.serie, 'serie'), scrivi('kv', { stazioni: S.stazioni, osservazioni: S.osservazioni }, 'osservazioni'), scrivi('kv', S.esiti, 'esiti'), scrivi('kv', S.meteoIl, 'meteoIl')]);

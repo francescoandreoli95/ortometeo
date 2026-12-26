@@ -22,7 +22,10 @@ export class Mondo {
   ecdh = createECDH('prime256v1'); auth = randomBytes(16);
   constructor(ora: number, s: Scenario) { this.ora = ora; this.scenario = s; this.ecdh.generateKeys(); }
   iscrizione(n = 'a') { return { endpoint: `https://fcm.googleapis.com/fcm/send/${n}`, keys: { p256dh: this.ecdh.getPublicKey().toString('base64url'), auth: this.auth.toString('base64url') } }; }
-  fetch = async (i: any, o: any = {}): Promise<Response> => {
+  /** Come il servizio vero: oltre sei richieste insieme risponde di no. */
+  insieme = 0; massimo = 0;
+  fetch = async (i: any, o: any = {}): Promise<Response> => { const om = /open-meteo/.test(String(i)); if (!om) return this.risposta(i, o); this.insieme++; this.massimo = Math.max(this.massimo, this.insieme); try { if (this.insieme > 6) return new Response(JSON.stringify({ error: true, reason: 'Too many concurrent requests' }), { status: 429 }); await new Promise((ok) => setTimeout(ok, 15)); return await this.risposta(i, o); } finally { this.insieme--; } };
+  risposta = async (i: any, o: any = {}): Promise<Response> => {
     const u = new URL(String(i)); this.richieste.push(u.hostname + u.pathname); this.indirizzi.push(decodeURIComponent(u.href)); const J = (x: unknown, s = 200) => new Response(JSON.stringify(x), { status: s });
     if (u.hostname === 'fcm.googleapis.com') {
       if (this.pushStato >= 300) return new Response('', { status: this.pushStato });

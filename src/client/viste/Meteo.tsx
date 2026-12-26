@@ -56,7 +56,7 @@ export function Meteo({ impostazioni, dettaglio, apriDettaglio, apriLavori }: { 
     </section>
     <Fascia p={p} />
     {!navigator.onLine && !S.anteprima && <div class="stacco"><Nota tipo="ambra" ico="spento" titolo="Sei offline">Vedi l’ultimo piano salvato{S.meteoIl ? `, con dati ${quando(S.meteoIl, ora)}` : ''}.</Nota></div>}
-    {p.avvisi.filter((a) => a.tipo !== 'info').map((a) => <div class="stacco"><Nota tipo={a.tipo === 'sicurezza' || p.rischioIgnoto ? 'rossa' : 'ambra'} ico={a.tipo === 'sicurezza' ? 'temporale' : 'avviso'}>{a.testo}</Nota></div>)}
+    {p.avvisi.filter((a) => a.tipo !== 'info' && !primaVolta()).map((a) => <div class="stacco"><Nota tipo={a.tipo === 'sicurezza' || p.rischioIgnoto ? 'rossa' : 'ambra'} ico={a.tipo === 'sicurezza' ? 'temporale' : 'avviso'}>{a.testo}</Nota></div>)}
     <Giorni p={p} su={sel} />
     {q.ore.length > 1 && <section class="sez"><header><h2>Ora per ora</h2><button class="link" onClick={() => sg(true)}>Grafico</button></header><div class="lista"><Ore ore={q.ore} ora={ora} temp={q.temp} />{q.o && <Fatti o={q.o} ore={q.ore} />}{p.campo && <button class="link misura" onClick={() => apriDettaglio('fonti')}>{decimo(p.campo.temp)} al campo, da {p.campo.stazioni} stazioni</button>}</div></section>}
     <Consigli p={p} ora={ora} />
@@ -75,6 +75,8 @@ export function Meteo({ impostazioni, dettaglio, apriDettaglio, apriLavori }: { 
     {dettaglio === 'fonti' && <Foglio titolo="Stazioni e fonti" chiudi={() => apriDettaglio(null)}><Fonti /></Foglio>}{dettaglio === 'sensori' && <Sensori chiudi={() => apriDettaglio(null)} />}{dettaglio === 'verifica' && <Foglio titolo="Quanto sbagliano le previsioni" chiudi={() => apriDettaglio(null)}><Verifica /></Foglio>}{dettaglio === 'clima' && <Foglio titolo="Clima del periodo" chiudi={() => apriDettaglio(null)}><Clima /></Foglio>}
   </>;
 }
+/** Primo scaricamento in corso: non è ancora «nessun dato». */
+const primaVolta = () => S.caricaMeteo && !S.serie['*']?.length;
 const vaiAiConsigli = () => document.getElementById('consigli')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 /** I consigli stanno sotto il meteo: questa riga fa sapere subito se c'è qualcosa da fare. */
 function Fascia({ p }: { p: Piano }) {
@@ -114,7 +116,7 @@ function FoglioNotte({ p, ora, chiudi }: { p: Piano; ora: number; chiudi: () => 
 }
 function Giorni({ p, su }: { p: Piano; su: (g: GiornoPiano) => void }) {
   const [tutti, st] = useState(false), L = S.imp.luogo, oggi = dataISO(adesso()), futuri = p.giorni.filter((g) => g.data > oggi), vis = futuri.slice(0, tutti ? 16 : 7);
-  return <section aria-label="Prossimi giorni"><h2 class="vis">Prossimi giorni</h2>{!vis.length ? <div class="stacco"><Nota ico="info">Nessuna previsione disponibile. {S.esiti.find((e) => !e.ok && !/MeteoHub/.test(e.fonte))?.messaggio ?? 'Tocca Aggiorna quando hai rete'}.</Nota></div> : <><ul class="lista giorni">{vis.map((g) => { const d = parti(daData(g.data, 12)), s = sole(L.lat, L.lon, g.data), c = cieloGiorno(g.giorno, s.alba, s.tramonto), a = g.giorno.tmin?.med, b = g.giorno.tmax?.med, r = g.zone.flatMap((z) => z.voci).sort((x, y) => y.gravita - x.gravita || (y.livello === 'probabile' ? 1 : 0) - (x.livello === 'probabile' ? 1 : 0))[0], pr = g.giorno.prob ?? 0, nome = g.data === piuGiorni(oggi, 1) ? 'Domani' : `${maiuscola(GIORNI_BREVI[d.dow]!)} ${d.giorno}`;
+  return <section aria-label="Prossimi giorni"><h2 class="vis">Prossimi giorni</h2>{!vis.length ? <div class="stacco"><Nota ico={primaVolta() ? 'aggiorna' : 'info'}>{primaVolta() ? 'Scarico previsioni e misure per il tuo campo…' : <>Nessuna previsione disponibile. {S.esiti.find((e) => !e.ok && !/MeteoHub/.test(e.fonte))?.messaggio ?? 'Tocca Aggiorna quando hai rete'}.</>}</Nota></div> : <><ul class="lista giorni">{vis.map((g) => { const d = parti(daData(g.data, 12)), s = sole(L.lat, L.lon, g.data), c = cieloGiorno(g.giorno, s.alba, s.tramonto), a = g.giorno.tmin?.med, b = g.giorno.tmax?.med, r = g.zone.flatMap((z) => z.voci).sort((x, y) => y.gravita - x.gravita || (y.livello === 'probabile' ? 1 : 0) - (x.livello === 'probabile' ? 1 : 0))[0], pr = g.giorno.prob ?? 0, nome = g.data === piuGiorni(oggi, 1) ? 'Domani' : `${maiuscola(GIORNI_BREVI[d.dow]!)} ${d.giorno}`;
     return <li><button onClick={() => su(g)} aria-label={`${nome}: ${NOME_CIELO[c]}${a != null && b != null ? `, da ${intero(a)} a ${intero(b)}` : ''}${pr >= 10 ? `, pioggia ${Math.round(pr)}%` : ''}${r ? `. ${RIS[r.tipo]![1]} ${r.livello}` : ''}`}><b>{nome}</b><Simbolo c={c} d={28} /><span class={`cie ${r ? colpa(r) : ''}`}>{r ? breveRischio(r.tipo, r.livello) : c === 'poco' ? 'Poche nubi' : NOME_CIELO[c]}</span><span class="acq">{pr >= 10 ? `${Math.round(pr / 5) * 5}%` : ''}</span><span class="lo">{a != null ? intero(a) : '–'}</span><span class="hi">{b != null ? intero(b) : '–'}</span></button></li>; })}
     {futuri.length > 7 && <li><button class="altro" onClick={() => st(!tutti)}>{tutti ? 'Mostra una settimana' : `Mostra ${futuri.length} giorni`}</button></li>}</ul>{tutti && <p class="coda">Dopo il settimo giorno è solo una tendenza.</p>}</>}</section>;
 }
@@ -123,7 +125,7 @@ function Consigli({ p, ora }: { p: Piano; ora: number }) {
   return <section class="sez" id="consigli"><header><h2>Cose da fare</h2><span class="tenue piccolo">{notte ? `Alba alle ${hhmm(ora < p.alba ? p.alba : p.albaDomani)}` : `Buio alle ${hhmm(p.tramonto)}, fra ${resta >= 60 ? `${Math.floor(resta / 60)} h ` : ''}${resta % 60} min`}</span></header>
     {p.avvisi.filter((a) => a.tipo === 'info').map((a) => <div style="margin-bottom:.5rem"><Nota>{a.testo}</Nota></div>)}
     {vuoto ? <div class="carta file"><b>Aggiungi le tue piante</b><p class="tenue">Per dirti cosa fare l’app deve sapere cosa coltivi.</p><a class="b pieno" href="#piante">Vai a Piante</a></div>
-      : aperte.length ? <><h3 class="gruppetto">{notte ? 'Adesso' : 'Prima di sera'}</h3><ListaAzioni a={aperte} /></> : <div class="carta"><b>{p.rischioIgnoto ? 'Senza previsioni non posso dirti cosa fare' : 'Nessun intervento necessario con i dati disponibili'}</b><p class="tenue piccolo">Il piano si aggiorna a ogni nuova previsione.</p></div>}
+      : aperte.length ? <><h3 class="gruppetto">{notte ? 'Adesso' : 'Prima di sera'}</h3><ListaAzioni a={aperte} /></> : <div class="carta"><b>{primaVolta() ? 'Arriva appena ho le previsioni' : p.rischioIgnoto ? 'Senza previsioni non posso dirti cosa fare' : 'Nessun intervento necessario con i dati disponibili'}</b><p class="tenue piccolo">Il piano si aggiorna a ogni nuova previsione.</p></div>}
     {dom.length > 0 && <><h3 class="gruppetto">Domattina</h3><ListaAzioni a={dom} /></>}
     {poi.length > 0 && <><h3 class="gruppetto">Nei prossimi giorni</h3><ListaAzioni a={poi} /></>}
     {fatte.length > 0 && <><h3 class="gruppetto">Già fatto</h3><ListaAzioni a={fatte} /></>}

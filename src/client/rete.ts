@@ -10,14 +10,21 @@ import { dataISO, GIORNO, ORA } from '../nucleo/tempo.ts';
 import { leggi, scrivi } from './db.ts';
 
 /** I limiti di Open-Meteo valgono per indirizzo di rete, che può essere condiviso con altri. */
-export const inItaliano = (m: string) => (/daily.*limit exceeded/i.test(m) ? 'Quota gratuita di oggi esaurita per questa rete, che può essere condivisa con altri. Prova con un’altra connessione o domani' : /(hourly|minutely).*limit exceeded/i.test(m) ? 'Troppe richieste da questa rete: riprova fra poco' : m);
-export async function prendi(u: string, ms = 20000, o: RequestInit = {}, testate?: (h: Headers) => void): Promise<any> {
+export const inItaliano = (m: string) => (/daily.*limit exceeded/i.test(m) ? 'Quota gratuita di oggi esaurita per questa rete, che può essere condivisa con altri. Prova con un’altra connessione o domani' : /(hourly|minutely).*limit exceeded/i.test(m) ? 'Troppe richieste da questa rete: riprova fra poco' : /concurrent/i.test(m) ? 'Troppe richieste insieme: riprova fra poco' : m);
+/** Open-Meteo rifiuta troppe richieste contemporanee (visto dal vivo il 26/12/2026): quattro alla volta. */
+let attive = 0; const inFila: (() => void)[] = [];
+async function aTurno<T>(f: () => Promise<T>): Promise<T> { if (attive >= 4) await new Promise<void>((ok) => inFila.push(ok)); else attive++; try { return await f(); } finally { const x = inFila.shift(); if (x) x(); else attive--; } }
+export const prendi = (u: string, ms = 20000, o: RequestInit = {}, testate?: (h: Headers) => void): Promise<any> => (/^https:\/\/[\w-]*api\.open-meteo\.com\//.test(u) ? aTurno(async () => { try { return await scarica(u, ms, o, testate); } catch (e) { if (!/insieme/.test((e as Error).message)) throw e; await new Promise((ok) => setTimeout(ok, 1500)); return scarica(u, ms, o, testate); } }) : scarica(u, ms, o, testate));
+async function scarica(u: string, ms: number, o: RequestInit, testate?: (h: Headers) => void): Promise<any> {
   let r: Response; try { r = await fetch(u, { ...o, signal: AbortSignal.timeout(ms) }); } catch (e) { throw new Error((e as Error).name === 'TimeoutError' ? 'Nessuna risposta in tempo' : 'Connessione non riuscita'); }
   if (!r.ok) { let m = ''; try { const j = await r.json(); m = typeof j === 'string' ? j : (j.errore ?? j.reason ?? ''); } catch { /* senza dettagli */ } throw Object.assign(new Error(inItaliano(m) || `Risposta ${r.status}`), { stato: r.status }); }
   testate?.(r.headers); return r.json();
 }
 const TETTO = 700; // chiamate equivalenti al giorno: la quota gratuita non commerciale è 10.000
-async function conta(n: number, ora: number): Promise<void> {
+/** Una alla volta: con più richieste insieme il conteggio perderebbe pezzi. */
+let contando: Promise<unknown> = Promise.resolve();
+const conta = (n: number, ora: number): Promise<void> => { const x = contando.then(() => segna(n, ora)); contando = x.catch(() => undefined); return x; };
+async function segna(n: number, ora: number): Promise<void> {
   const g = dataISO(ora), c = (await leggi<{ g: string; n: number }>('kv', 'consumo')) ?? { g, n: 0 }, t = c.g === g ? c.n : 0;
   if (t + n > TETTO) throw new Error('Limite giornaliero prudenziale raggiunto: si riparte domani'); await scrivi('kv', { g, n: t + n }, 'consumo');
 }
@@ -44,7 +51,7 @@ export async function aggiornaModelli(pp: PuntoMeteo[], prima: Record<string, Se
         if (m === 'met_norway') { let sc: number | null = null; const j = await prendi(urlNorvegia(p.lat, p.lon, p.quota), 20000, {}, (h) => { const x = Date.parse(h.get('expires') ?? ''); if (x > ora) sc = x; }); s = unisciPassato(old, leggiNorvegia(j, ora, p.quota, sc)); }
         else if (m === 'dwd_mosmix') s = unisciPassato(old, leggiMosmix(await prendi(urlMosmix(p.lat, p.lon, ora)), ora));
         else { await conta(peso(variabili(m).length, MODELLI[m].giorni + (m === 'ecmwf_ifs' ? 7 : 3)), ora); s = leggiPrevisione(await prendi(urlPrevisione(m, p.lat, p.lon, p.quota)), m, ora, em); }
-        esito(true, `Previsioni fino a ${Math.round((s.t0 + s.n * ORA - ora) / GIORNO)} giorni`); return s;
+        const g = Math.round((s.t0 + s.n * ORA - ora) / GIORNO); esito(true, `Previsioni fino a ${g} giorn${g === 1 ? 'o' : 'i'}`); return s;
       } catch (e) { esito(false, (e as Error).message); return old ?? null; }
     }))).filter((s): s is SerieModello => !!s && ora - s.scaricata < 4 * GIORNO && s.t0 + s.n * ORA > ora);
   }
