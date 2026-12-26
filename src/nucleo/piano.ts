@@ -1,5 +1,9 @@
-import type { Attendibilita, Azione, Correzione, Dato, Evento, Gruppo, Impostazioni, Livello, Osservazione, Perche, SerieModello, Stazione, TipoAzione, Zona } from './tipi.ts';
-import { attendibilita, etaDati, giorno, notte, nomiModelli, quadroStazioni, type GiornoPrev, type Notte, type Ritocco, type SchedaStazione } from './previsione.ts';
+import type { Attendibilita, Azione, Correzione, Dato, Evento, Gruppo, Impostazioni, Livello, Osservazione, Perche, SerieModello, Stazione, Taratura, TipoAzione, Zona } from './tipi.ts';
+import { attendibilita, etaDati, giorno, notte, nomiModelli, quadroStazioni, type AlCampo, type GiornoPrev, type Notte, type Ritocco, type SchedaStazione } from './previsione.ts';
+import { analisiOraria, pioggiaAlCampo } from './analisi.ts';
+import { attesa, ORE_CONFRONTO, prepara, quote, tara } from './pesatura.ts';
+import { avvallato } from './terreno.ts';
+import { distanzaKm } from './sole.ts';
 import { CLASSI, conArticolo, conPreposizione, elenco, etichetta, FASI, FONTI, soglie, SPECIE, VERIFICA_FONTI } from './catalogo.ts';
 import { oraTiepida, valutaGelo, type EsitoGelo } from './gelo.ts';
 import { bilancio, et0Fra, ultimaAcqua, ultimaLettura, type PioggiaLocale, type StatoAcqua } from './acqua.ts';
@@ -21,6 +25,8 @@ export interface DatiPiano {
   correzioni?: Correzione[];
   /** Giorni da riepilogare. Il servizio programmato ne usa pochi per restare nei limiti di calcolo gratuiti. */
   orizzonte?: number;
+  /** Pesi delle previsioni già misurati sul telefono: il servizio li riusa invece di ricalcolarli. */
+  taratura?: Taratura | null;
 }
 export interface VoceRischio { tipo: 'gelo' | 'freddo' | 'caldo' | 'vento' | 'pioggia' | 'neve' | 'temporale'; livello: Livello; gravita: number; testo: string; intervento: string }
 export interface GiornoPiano { data: string; giorno: GiornoPrev; notte: Notte; dettaglio: 'orario' | 'preparazione' | 'tendenza'; attendibilita: Attendibilita; zone: { zonaId: string; zona: string; voci: VoceRischio[] }[] }
@@ -28,7 +34,9 @@ export interface Piano {
   calcolato: number; alba: number; tramonto: number; albaDomani: number;
   qualita: { livello: 'buona' | 'parziale' | 'vecchia' | 'insufficiente'; testo: string; etaOre: number | null; modelli: string[]; stazioniUsate: number };
   azioni: Azione[]; notti: Notte[]; giorni: GiornoPiano[]; avvisi: { tipo: 'sicurezza' | 'dati' | 'info'; testo: string }[];
-  schede: SchedaStazione[]; ritocco: Ritocco | null; acqua: Record<string, StatoAcqua>; rischioIgnoto: boolean;
+  schede: SchedaStazione[]; ritocco: Ritocco | null; campo: AlCampo | null; quota: number | null; taratura: Taratura | null;
+  /** Serie già pesate, portate alla quota del campo e agganciate alle misure: sono quelle da mostrare. */
+  serie: Record<string, SerieModello[]>; pioggia: { t: number; mm: number }[]; pluviometri: string[]; acqua: Record<string, StatoAcqua>; rischioIgnoto: boolean;
 }
 
 const gradi = (v: number) => { const s = arrotonda(v, 1).toFixed(1).replace('.', ',').replace(',0', '').replace('-', '−'); return (s === '−0' ? '0' : s) + '\u00a0°C'; };
@@ -41,12 +49,23 @@ const maiuscola = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function calcolaPiano(d: DatiPiano): Piano {
   const { ora, imp } = d, L = imp.luogo;
-  const zone = d.zone.filter((z) => !z.eliminato), gruppi = d.gruppi.filter((g) => !g.eliminato && !g.archiviato);
+  // Dove non hai risposto, la forma del terreno viene dal modello altimetrico. La tua risposta vale sempre di più.
+  const T = L.terreno, zone = d.zone.filter((z) => !z.eliminato).map((z) => (T && z.tipo !== 'vasi' && distanzaKm(z.lat, z.lon, T.lat, T.lon) < 0.3 ? { ...z, avvallamento: z.avvallamento === 'ns' && avvallato(T.forma) ? 'si' as const : z.avvallamento, giacitura: z.giacitura === 'ns' ? (T.forma === 'pendio' ? 'pendio' as const : 'pianura' as const) : z.giacitura } : z)), gruppi = d.gruppi.filter((g) => !g.eliminato && !g.archiviato);
   const eventi = d.eventi.filter((e) => !e.annullato);
-  const seriePer = (lat: number, lon: number) => d.serie[chiavePunto(lat, lon)] ?? d.serie['*'] ?? [];
+  const grezze = d.serie['*'] ?? [], q = quadroStazioni(d.stazioni, d.osservazioni, pesate(grezze, d.taratura ?? null, ora), L.lat, L.lon, L.quota, ora);
+  const passate = q.quota == null ? new Map<number, number>() : analisiOraria(d.stazioni, d.osservazioni, L.lat, L.lon, q.quota, ora - (ORE_CONFRONTO + 1) * ORA, ora);
+  const misurata = tara(grezze, passate, ora, q.quota), taratura = misurata.ore < 24 && d.taratura && ora - d.taratura.il < 10 * GIORNO ? d.taratura : misurata;
+  const m0 = attesa(grezze, taratura, q.quota, ora); if (q.campo && q.ritocco && m0 != null) q.ritocco = { ...q.ritocco, scarto: q.campo.temp - m0, dettaglio: q.ritocco.dettaglio.map((x) => ({ ...x, modello: arrotonda(m0, 1) })) };
+  const acquaVicina = pioggiaAlCampo(d.stazioni, d.osservazioni, L.lat, L.lon);
+  const serie: Record<string, SerieModello[]> = {}; for (const [k, s] of Object.entries(d.serie)) {
+    if (k === '*') { serie[k] = prepara(s, taratura, { quota: q.quota, adesso: q.campo, passate, pioggia: acquaVicina.ore }, ora); continue; }
+    // Una zona lontana dal punto principale ha le sue stazioni e la sua quota.
+    const z = zone.find((x) => chiavePunto(x.lat, x.lon) === k); if (!z) continue; const y = quadroStazioni(d.stazioni, d.osservazioni, s, z.lat, z.lon, z.quota, ora);
+    serie[k] = prepara(s, taratura, { quota: y.quota, adesso: y.campo, passate: new Map(), pioggia: [] }, ora);
+  }
+  const seriePer = (lat: number, lon: number) => serie[chiavePunto(lat, lon)] ?? serie['*'] ?? [];
   const serieBase = seriePer(L.lat, L.lon), oggi = dataISO(ora), domani = piuGiorni(oggi, 1);
   const s0 = sole(L.lat, L.lon, oggi), s1 = sole(L.lat, L.lon, domani);
-  const q = quadroStazioni(d.stazioni, d.osservazioni, serieBase, L.lat, L.lon, L.quota, ora, imp);
   const eta = etaDati(serieBase, ora);
   // Prima dell’alba la notte in corso è ancora quella di ieri sera.
   const seraOggi = ora < s0.alba + ORA ? piuGiorni(oggi, -1) : oggi;
@@ -94,19 +113,20 @@ export function calcolaPiano(d: DatiPiano): Piano {
   const attNotte = (n: Notte) => attendibilita(n.nModelli, n.tmin ? n.tmin.max - n.tmin.min : null, n.anticipoOre, eta);
   const attGiorno = (g: GiornoPrev) => attendibilita(g.nModelli, g.tmax ? g.tmax.max - g.tmax.min : null, Math.max(0, ((g.oraMax ?? ora) - ora) / ORA), eta);
   const inAzione = (g: Gruppo) => ({ id: g.id, nome: etichetta(g), quantita: g.quantita });
-  const minimeModelli = (n: Notte): Dato[] => Object.entries(n.perModello).map(([m, v]) => ({ voce: `Minima ${MODELLI[m as keyof typeof MODELLI].nome}`, valore: gradi(v!), fonte: `${MODELLI[m as keyof typeof MODELLI].ente}, ${emissione(m)}` }));
+  // Con tante fonti si mostrano le cinque che pesano di più in quella notte.
+  const minimeModelli = (n: Notte): Dato[] => { const w = quote(serieBase, (n.inizio + n.fine) / 2 - (((n.inizio + n.fine) / 2) % ORA)), v = Object.entries(n.perModello).sort((a, b) => (w.get(b[0] as any) ?? 0) - (w.get(a[0] as any) ?? 0)); return v.slice(0, v.length > 6 ? 5 : 6).map(([m, x]) => ({ voce: `Minima ${MODELLI[m as keyof typeof MODELLI].nome}`, valore: gradi(x!), fonte: `${MODELLI[m as keyof typeof MODELLI].ente}, ${emissione(m)}${v.length > 6 ? `, pesa il ${Math.round((w.get(m as any) ?? 0) * 100)}%` : ''}` })); };
   const emissione = (m: string) => { const s = serieBase.find((x) => x.modello === m); return s?.emissione ? `corsa delle ${hhmm(s.emissione)} del ${dataBreve(s.emissione)}` : s ? `scaricato ${quando(s.scaricata, ora)}` : 'orario non noto'; };
   const sensib = (g: Gruppo): string => {
     const s = soglie(g), sp = g.specie ? SPECIE.get(g.specie) : undefined;
     return `${maiuscola(etichetta(g))} (${FASI[g.fase].toLowerCase()}${g.contenitore === 'vaso' ? ', in vaso' : ''}): ${s.gelo ? `gelo ${gradi(s.gelo.v)}, ${s.gelo.nota}` : 'nessuna soglia di gelo'}${sp ? `. Classe RHS ${sp.rhs} (${CLASSI[sp.rhs]!.map((x) => gradi(x)).join(' / ')})` : '. Specie non in catalogo: consiglio generico'}`;
   };
   const datiNotte = (n: Notte): Dato[] => [
-    { voce: 'Minima prevista (aria a 2 m)', valore: n.tmin ? `${gradi(n.tmin.med)}, da ${gradi(n.tmin.min)} a ${gradi(n.tmin.max)}` : 'non disponibile', fonte: `mediana e intervallo di ${n.nModelli} modelli` },
+    { voce: 'Minima prevista (aria a 2 m)', valore: n.tmin ? `${gradi(n.tmin.med)}, da ${gradi(n.tmin.min)} a ${gradi(n.tmin.max)}` : 'non disponibile', fonte: `media pesata di ${n.nModelli} previsioni` },
     ...minimeModelli(n),
     { voce: 'Cielo nelle ore più fredde', valore: n.nubi == null ? 'non disponibile' : `${Math.round(n.nubi)}% di nubi` },
     { voce: 'Vento medio', valore: n.vento == null ? 'non disponibile' : `${Math.round(n.vento)} km/h` },
     { voce: 'Punto di rugiada', valore: n.rugiada == null ? 'non disponibile' : gradi(n.rugiada) },
-    ...(q.ritocco && n.sera === seraOggi ? [{ voce: 'Stazioni ora rispetto ai modelli', valore: `${q.ritocco.scarto > 0 ? '+' : ''}${arrotonda(q.ritocco.scarto, 1).toString().replace('.', ',').replace('-', '−')} °C`, fonte: `${q.ritocco.stazioni} stazioni MeteoHub: ${elenco(q.ritocco.dettaglio.map((x) => x.nome))}` }] : []),
+    ...(q.ritocco && n.sera === seraOggi ? [{ voce: 'Stazioni ora rispetto ai modelli', valore: `${q.ritocco.scarto > 0 ? '+' : ''}${arrotonda(q.ritocco.scarto, 1).toString().replace('.', ',').replace('-', '−')} °C`, fonte: `media pesata di ${q.ritocco.stazioni} stazioni MeteoHub${q.ritocco.dettaglio.length ? `, soprattutto ${elenco(q.ritocco.dettaglio.slice(0, 3).map((x) => x.nome))}` : ''}` }] : []),
   ];
 
   // ——— Gelo e freddo ———
@@ -221,7 +241,7 @@ export function calcolaPiano(d: DatiPiano): Piano {
         dettaglio: `${maiuscola(quandoG)} caldo${gz.tmax.med >= 35 ? ' intenso' : ''}${seq >= 2 ? ` per il ${ordinale(seq)} giorno` : ''}, picco verso le ${hhmm(Math.round(picco / ORA) * ORA)}`,
         zonaId: z.id, zona: z.nome, gruppi: xs.map((x) => inAzione(x.g)), da: null, entro, gravita: gz.tmax.med >= 38 || (seq >= 3 && prob) ? 3 : prob ? 2 : 1, attendibilita: attGiorno(gz), riferimento: gz.tmax.med, prossimoControllo: sb.tramonto - ORA,
         motivo: `Massima prevista ${gradi(gz.tmax.med)}, tra ${gradi(gz.tmax.min)} e ${gradi(gz.tmax.max)}.${notteCalda ? ` Anche la notte resta calda (${gradi(gz.tmin!.med)}).` : ''} Usa una rete ventilata e sollevata: il telo antigelo trattiene calore.`,
-        perche: { regola: 'Avviso quando la massima prevista raggiunge la soglia di stress della pianta, con più peso a giorni consecutivi, piante giovani e vasi.', dati: [{ voce: 'Massima prevista', valore: `${gradi(gz.tmax.med)}, da ${gradi(gz.tmax.min)} a ${gradi(gz.tmax.max)}`, fonte: `${gz.nModelli} modelli` }, { voce: 'Giorni consecutivi sopra soglia', valore: String(seq) }, { voce: 'Radiazione massima', valore: gz.radMax == null ? 'non disponibile' : `${Math.round(gz.radMax)} W/m²` }], sensibilita: xs.map((x) => `${maiuscola(etichetta(x.g))} (${FASI[x.g.fase].toLowerCase()}): ${gradi(x.s!.giorno)}${x.s!.notte ? ` di giorno e ${gradi(x.s!.notte)} di notte` : ''}. ${x.s!.nota}`), fonti: [...new Set(xs.map((x) => x.s!.fonte))].map(fonte), cambia: 'Nubi, vento fresco o un terreno ben umido riducono lo stress.' },
+        perche: { regola: 'Avviso quando la massima prevista raggiunge la soglia di stress della pianta, con più peso a giorni consecutivi, piante giovani e vasi.', dati: [{ voce: 'Massima prevista', valore: `${gradi(gz.tmax.med)}, da ${gradi(gz.tmax.min)} a ${gradi(gz.tmax.max)}`, fonte: `media pesata di ${gz.nModelli} previsioni` }, { voce: 'Giorni consecutivi sopra soglia', valore: String(seq) }, { voce: 'Radiazione massima', valore: gz.radMax == null ? 'non disponibile' : `${Math.round(gz.radMax)} W/m²` }], sensibilita: xs.map((x) => `${maiuscola(etichetta(x.g))} (${FASI[x.g.fase].toLowerCase()}): ${gradi(x.s!.giorno)}${x.s!.notte ? ` di giorno e ${gradi(x.s!.notte)} di notte` : ''}. ${x.s!.nota}`), fonti: [...new Set(xs.map((x) => x.s!.fonte))].map(fonte), cambia: 'Nubi, vento fresco o un terreno ben umido riducono lo stress.' },
       });
     }
     // Serre, tunnel e teli che trattengono calore
@@ -236,8 +256,7 @@ export function calcolaPiano(d: DatiPiano): Piano {
   }
 
   // ——— Acqua ———
-  const raggio1 = imp.raggi[0], piogge = d.osservazioni.filter((o) => o.var === 'pioggia' && o.q !== 'scartata'), vicinaPiu = q.schede.find((s) => s.distanza <= raggio1 && piogge.some((p) => p.st === s.stazione.id));
-  const vicina: PioggiaLocale[] | null = vicinaPiu ? piogge.filter((p) => p.st === vicinaPiu.stazione.id).map((p) => ({ da: p.t - (p.dur ?? 3600) * 1000, a: p.t, mm: p.v })) : null;
+  const vicina: PioggiaLocale[] | null = acquaVicina.ore.length ? acquaVicina.ore.map((p) => ({ da: p.t - ORA, a: p.t, mm: p.mm })) : null;
   const gDom = giornoPer(null, domani), seiCaldo = (g: GiornoPrev) => (g.tmax?.med ?? -99) >= imp.soglieGenerali.vasoCaldo;
   const mattinaAcqua = ora < s0.alba + 3 * ORA ? oggi : domani, sAcqua = mattinaAcqua === oggi ? s0 : s1, momentoAcqua = mattinaAcqua === oggi ? 'oggi' as const : 'domattina' as const;
   const pioggiaFra = (z: Zona) => { const g1 = giornoPer(z, mattinaAcqua); return g1.pioggia ? { med: g1.pioggia.med, prob: g1.prob, max: g1.pioggia.max } : null; };
@@ -302,7 +321,7 @@ export function calcolaPiano(d: DatiPiano): Piano {
     if (v.length && z.copertura !== 'serra') {
       const prob = v.filter((o) => (o.raffica ?? 0) >= sg), max = Math.max(...v.map((o) => o.rafficaMax!)), g0 = dataISO(v[0]!.t), coperti = qui.some((g) => g.protezione.stato === 'coperto' || g.protezione.stato === 'ombreggiato');
       aggiungi({ id: `vento:${z.id}:${g0}`, tipo: 'fissa', evento: `vento:${g0}`, momento: dataISO(entroPrima(v[0]!.t)) === oggi ? 'sera' : 'domattina', titolo: `Fissa ${[coperti ? 'teli e reti' : '', z.tipo === 'vasi' ? 'i vasi' : 'i tutori'].filter(Boolean).join(' e ')}: ${z.nome}`, dettaglio: `Raffiche ${prob.length ? 'probabili' : 'possibili'} fino a ${Math.round(max)} km/h ${quando(v[0]!.t, ora).split(' alle ')[0]} ${dalleAlle(v[0]!.t, v[v.length - 1]!.t)}`, zonaId: z.id, zona: z.nome, gruppi: qui.map(inAzione), da: null, entro: entroPrima(v[0]!.t), gravita: max >= 75 && prob.length ? 3 : prob.length ? 2 : 1, attendibilita: attGiorno(giornoPer(z, g0)), riferimento: max, prossimoControllo: v[v.length - 1]!.t + 2 * ORA,
-        motivo: `${giovani ? 'Ci sono piante giovani. ' : ''}${z.riparoVento === 'si' ? 'La zona è riparata: la soglia è più alta. ' : ''}Lega i rami lunghi e zavorra i bordi dei teli.`, perche: { regola: `Avviso con raffiche previste oltre ${sg} km/h. È un criterio generale dell’app (scala Beaufort), non una soglia di specie.`, dati: [{ voce: 'Raffica massima', valore: `${Math.round(max)} km/h`, fonte: 'modello più ventoso' }, { voce: 'Raffica mediana', valore: `${Math.round(Math.max(...v.map((o) => o.raffica ?? 0)))} km/h` }], sensibilita: [...new Set(qui.map((g) => (g.specie ? SPECIE.get(g.specie)?.vento : undefined)).filter((x): x is string => !!x))], fonti: [fonte('app')], cambia: 'Muri e siepi possono riparare o creare vortici: osserva la tua zona.' } });
+        motivo: `${giovani ? 'Ci sono piante giovani. ' : ''}${z.riparoVento === 'si' ? 'La zona è riparata: la soglia è più alta. ' : ''}Lega i rami lunghi e zavorra i bordi dei teli.`, perche: { regola: `Avviso con raffiche previste oltre ${sg} km/h. È un criterio generale dell’app (scala Beaufort), non una soglia di specie.`, dati: [{ voce: 'Raffica massima', valore: `${Math.round(max)} km/h`, fonte: 'fonti più ventose' }, { voce: 'Raffica più probabile', valore: `${Math.round(Math.max(...v.map((o) => o.raffica ?? 0)))} km/h` }], sensibilita: [...new Set(qui.map((g) => (g.specie ? SPECIE.get(g.specie)?.vento : undefined)).filter((x): x is string => !!x))], fonti: [fonte('app')], cambia: 'Muri e siepi possono riparare o creare vortici: osserva la tua zona.' } });
     }
     for (const data of [oggi, domani]) {
       const g = giornoPer(z, data); if (!g.pioggia || z.copertura === 'serra' || z.copertura === 'tunnel') continue;
@@ -331,7 +350,7 @@ export function calcolaPiano(d: DatiPiano): Piano {
     const c = qui.map((x) => ({ x, s: soglie(x).caldo })).filter((y) => y.s && g.tmax && g.tmax.max >= y.s.giorno); if (c.length && g.tmax) out.push({ tipo: 'caldo', livello: c.some((y) => g.tmax!.med >= y.s!.giorno) ? 'probabile' : 'possibile', gravita: g.tmax.med >= 35 ? 2 : 1, testo: `Caldo, massima ${gradi(g.tmax.med)}: ${elenco(c.map((y) => conArticolo(y.x)))}`, intervento: 'Ombra ventilata e controllo del terreno al mattino' });
     if (qui.length && (g.rafficaMax ?? 0) >= imp.soglieGenerali.raffica) out.push({ tipo: 'vento', livello: (g.raffica ?? 0) >= imp.soglieGenerali.raffica ? 'probabile' : 'possibile', gravita: 2, testo: `Raffiche fino a ${Math.round(g.rafficaMax!)} km/h`, intervento: 'Fissa teli, tutori e vasi' });
     if (g.pioggia && g.pioggia.max >= imp.soglieGenerali.pioggia24) out.push({ tipo: 'pioggia', livello: g.pioggia.med >= imp.soglieGenerali.pioggia24 ? 'probabile' : 'possibile', gravita: 1, testo: `Pioggia abbondante, fino a ${mm(g.pioggia.max)}`, intervento: 'Libera gli scoli e sospendi l’irrigazione' });
-    if (g.temporali.length) out.push({ tipo: 'temporale', livello: g.temporali.length > 1 ? 'probabile' : 'possibile', gravita: 2, testo: `Temporali secondo ${nomiModelli(g.temporali)}${g.grandine.length ? ', con possibile grandine' : ''}`, intervento: 'Sistema prima, poi resta al chiuso' });
+    if (g.temporali.length) out.push({ tipo: 'temporale', livello: g.codice === 'temporale' ? 'probabile' : 'possibile', gravita: 2, testo: `Temporali secondo ${nomiModelli(g.temporali)}${g.grandine.length ? ', con possibile grandine' : ''}`, intervento: 'Sistema prima, poi resta al chiuso' });
     if ((g.neve ?? 0) >= 1) out.push({ tipo: 'neve', livello: 'possibile', gravita: 1, testo: `Possibile neve, ${Math.round(g.neve!)} cm`, intervento: 'Controlla coperture e rami' });
     return out;
   }
@@ -346,11 +365,11 @@ export function calcolaPiano(d: DatiPiano): Piano {
   // ——— Qualità dei dati ———
   const modelli = serieBase.map((s) => MODELLI[s.modello].nome), usate = q.schede.filter((s) => s.impiego === 'usata').length, nBase = nottePer(null, seraOggi);
   const livello: Piano['qualita']['livello'] = !serieBase.length || !nBase.tmin ? 'insufficiente' : eta! > 18 ? 'vecchia' : modelli.length < 3 || !usate ? 'parziale' : 'buona';
-  const testoQ = livello === 'insufficiente' ? 'Dati insufficienti' : livello === 'vecchia' ? `Dati vecchi di ${Math.round(eta!)} ore` : `${modelli.length} modell${modelli.length === 1 ? 'o' : 'i'}, ${usate ? `${usate} stazion${usate === 1 ? 'e' : 'i'}` : 'nessuna stazione'}`;
+  const testoQ = livello === 'insufficiente' ? 'Dati insufficienti' : livello === 'vecchia' ? `Dati vecchi di ${Math.round(eta!)} ore` : `${modelli.length} prevision${modelli.length === 1 ? 'e' : 'i'}, ${usate ? `${usate} stazion${usate === 1 ? 'e' : 'i'}` : 'nessuna stazione'}`;
   const rischioIgnoto = livello === 'insufficiente' || (valutati > 0 && ignoti === valutati) || (eta ?? 99) > 36;
   if (rischioIgnoto) avvisi.push({ tipo: 'dati', testo: 'Rischio non valutabile: mancano previsioni aggiornate. Non considerare la notte tranquilla, controlla il bollettino ufficiale e proteggi le piante più delicate se il cielo è sereno.' });
   else if (livello === 'vecchia') avvisi.push({ tipo: 'dati', testo: `Le previsioni hanno ${Math.round(eta!)} ore: valgono come indicazione, da confermare appena torna la connessione.` });
-  if (!usate && livello !== 'insufficiente') avvisi.push({ tipo: 'dati', testo: 'Nessuna stazione aggiornata: le stime vengono solo dai modelli.' });
+  if (!usate && livello !== 'insufficiente') avvisi.push({ tipo: 'dati', testo: 'Nessuna stazione aggiornata: le stime vengono solo dalle previsioni.' });
 
   const ordine = { sera: 0, oggi: 0, domattina: 1, prossimi: 2 };
   const aperte = (a: Azione) => (a.stato === 'aperta' ? 0 : a.stato === 'rimandata' ? 1 : 2);
@@ -358,8 +377,10 @@ export function calcolaPiano(d: DatiPiano): Piano {
   // In testa la più urgente: gravità alta e scadenza prima del buio.
   const lim = Math.max(s0.tramonto, ora + 2 * ORA), i0 = azioni.findIndex((a) => a.stato === 'aperta' && a.momento !== 'prossimi' && a.momento !== 'domattina' && a.entro <= lim && a.gravita === Math.max(...azioni.filter((x) => x.stato === 'aperta' && x.momento !== 'prossimi' && x.momento !== 'domattina' && x.entro <= lim).map((x) => x.gravita)));
   if (i0 > 0) azioni.unshift(...azioni.splice(i0, 1));
-  return { calcolato: ora, alba: s0.alba, tramonto: s0.tramonto, albaDomani: s1.alba, qualita: { livello, testo: testoQ, etaOre: eta, modelli, stazioniUsate: usate }, azioni, notti, giorni, avvisi, schede: q.schede, ritocco: q.ritocco, acqua, rischioIgnoto };
+  return { calcolato: ora, alba: s0.alba, tramonto: s0.tramonto, albaDomani: s1.alba, qualita: { livello, testo: testoQ, etaOre: eta, modelli, stazioniUsate: usate }, azioni, notti, giorni, avvisi, schede: q.schede, ritocco: q.ritocco, campo: q.campo, quota: q.quota, taratura, serie, pioggia: acquaVicina.ore, pluviometri: acquaVicina.stazioni, acqua, rischioIgnoto };
 }
+/** Prima stima dei pesi, senza toccare i valori: serve solo a portare le letture delle stazioni alla stessa ora. */
+const pesate = (s: SerieModello[], t: Taratura | null, ora: number): SerieModello[] => (t ? s.map((x) => { const v = t.voci[x.modello]; return v ? { ...x, pesi: { breve: v.breve, lungo: v.lungo, ora } } : x; }) : s);
 const ORD = ['', 'primo', 'secondo', 'terzo', 'quarto', 'quinto', 'sesto', 'settimo', 'ottavo'];
 const ordinale = (n: number) => ORD[n] ?? `${n}°`;
 export { VERIFICA_FONTI, valore, type Perche };

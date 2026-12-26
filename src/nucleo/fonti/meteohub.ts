@@ -2,10 +2,11 @@
 // Accesso libero agli ultimi 10 giorni, licenza CC BY 4.0. Formato verificato il 26/12/2026.
 import type { GrandezzaOss, Osservazione, Stazione } from '../tipi.ts';
 import { ORA } from '../tempo.ts';
+import { quotaStazione } from './quote.ts';
 
 export const ORIGINE_METEOHUB = 'https://meteohub.agenziaitaliameteo.it';
 const utc = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
-export const PRODOTTI = { termo: 'B12101 or B13003', pioggia: 'B13011', vento: 'B11001 or B11002 or B11041', rad: 'B14198' } as const;
+export const PRODOTTI = { termo: 'B12101 or B13003', temp: 'B12101', pioggia: 'B13011', vento: 'B11001 or B11002 or B11041', rad: 'B14198' } as const;
 export type Famiglia = keyof typeof PRODOTTI;
 
 export function urlOsservazioni(f: Famiglia, da: number, a: number, lat: number, lon: number, raggioKm: number, origine = ORIGINE_METEOHUB): string {
@@ -24,8 +25,6 @@ export function finestre(da: number, a: number): [number, number][] {
 /** Un'ora di pioggia letta a metà non deve sostituire la stessa ora già completa. */
 export const piuCompleta = (vecchia: Osservazione | undefined, nuova: Osservazione): Osservazione => (vecchia && nuova.var === 'pioggia' && (vecchia.dur ?? 0) > (nuova.dur ?? 0) ? vecchia : nuova);
 
-/** Quote delle stazioni attorno a Cannara, lette dalle schede MeteoHub il 26/12/2026: nelle risposte dal vivo spesso mancano. */
-const QUOTE: Record<string, number> = { Bevagna: 205, 'Bastia Umbra': 197, 'La Bolsella': 696, Foligno: 222, Armenzano: 725, Petrignano: 210, 'Ponte Nuovo di Torg.': 182, Bastardo: 325, Pianello: 249, 'La Bruna': 247 };
 const CODICI: Record<string, { var: GrandezzaOss; conv: (v: number) => number; lev: string }> = {
   B12101: { var: 'temp', conv: (v) => Math.round((v - 273.15) * 10) / 10, lev: '103,2000,0,0' },
   B13003: { var: 'ur', conv: (v) => v, lev: '103,2000,0,0' },
@@ -42,7 +41,7 @@ export function leggiOsservazioni(j: any): { stazioni: Stazione[]; osservazioni:
     const s = d?.stat; if (!s || typeof s.lat !== 'number' || typeof s.lon !== 'number') continue;
     const det = (k: string) => (s.details ?? []).find((x: any) => x.var === k)?.val;
     const id = `${s.net}:${s.lat},${s.lon}`;
-    const nome = String(det('B01019') ?? s.ident ?? 'Senza nome'); stazioni.push({ id, nome, rete: String(s.net), lat: s.lat, lon: s.lon, quota: typeof det('B07030') === 'number' ? det('B07030') : s.net === 'dpcn-umbria' ? (QUOTE[nome] ?? null) : null });
+    const nome = String(det('B01019') ?? s.ident ?? 'Senza nome'); stazioni.push({ id, nome, rete: String(s.net), lat: s.lat, lon: s.lon, quota: typeof det('B07030') === 'number' ? det('B07030') : quotaStazione(String(s.net), nome, s.lat, s.lon) });
     let pioggia: { passo: number; val: any[] } | null = null;
     for (const p of d.prod ?? []) {
       if (p.var === 'B13011') {

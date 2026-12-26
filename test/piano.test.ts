@@ -69,7 +69,7 @@ test('pioggia ignota: niente litri inventati, resta il controllo del terreno', (
 });
 
 test('piante rustiche: a −1 °C niente allarme per aglio e cavoli, la lattuga sì', () => {
-  const ora = daData('2026-12-26', 13), p = calcolaPiano(base(ora, { zone: [zona({ avvallamento: 'si' })], gruppi: [['lattuga', 'l'], ['cavolo', 'c'], ['aglio', 'a']].map(([specie, id]) => gruppo({ id: id!, specie: specie!, fase: 'crescita' })), serie: { '*': quattro(ora, [{ min: -2.6, max: 9, nubi: 8, vento: 3 }, { min: -1.4, max: 9, nubi: 8, vento: 3 }, { min: -0.6, max: 9, nubi: 8, vento: 3 }, { min: 0.4, max: 9, nubi: 8, vento: 3 }]) } }));
+  const ora = daData('2026-12-26', 13), p = calcolaPiano(base(ora, { zone: [zona({ avvallamento: 'si' })], gruppi: [['lattuga', 'l'], ['cavolo', 'c'], ['aglio', 'a']].map(([specie, id]) => gruppo({ id: id!, specie: specie!, fase: 'crescita' })), serie: { '*': quattro(ora, [{ min: -1.8, max: 9, nubi: 8, vento: 3 }, { min: -1.2, max: 9, nubi: 8, vento: 3 }, { min: -0.6, max: 9, nubi: 8, vento: 3 }, { min: 0.4, max: 9, nubi: 8, vento: 3 }]) } }));
   assert.deepEqual(p.azioni.filter((a) => a.tipo === 'copri' && a.momento === 'sera').flatMap((a) => a.gruppi.map((g) => g.id)), ['l']);
   const q = calcolaPiano(base(ora, { gruppi: [gruppo({ id: 'c', specie: 'cavolo', fase: 'crescita' })], serie: { '*': quattro(ora, { min: -8, max: 1, nubi: 8, vento: 3 }) } })); assert.ok(q.azioni.some((a) => a.tipo === 'copri'), 'a −8 °C il cavolo va coperto');
 });
@@ -110,13 +110,14 @@ test('«Fatto» non viene riproposto, salvo peggioramento importante; «Rimanda�
   const r = ev(ora, { tipo: 'rimandato', azioneId: id, fino: ora + ORA }); assert.equal(calcolaPiano({ ...d, eventi: [r] }).azioni.find((x) => x.id === id)!.stato, 'rimandata'); assert.equal(calcolaPiano({ ...d, ora: ora + 2 * ORA, eventi: [r] }).azioni.find((x) => x.id === id)!.stato, 'aperta');
 });
 
-test('stazioni: quota diversa e letture vecchie escluse, scarto serale solo prudenziale', () => {
+test('stazioni: la montagna conta quasi nulla, le letture vecchie niente, lo scarto serale abbassa il limite prudente', () => {
   const ora = daData('2027-01-10', 17), st = [{ id: 'a', nome: 'Bevagna', rete: 'dpcn-umbria', lat: 42.944, lon: 12.639, quota: 205 }, { id: 'b', nome: 'La Bolsella', rete: 'dpcn-umbria', lat: 43.044, lon: 12.658, quota: 696 }, { id: 'c', nome: 'Bastia', rete: 'dpcn-umbria', lat: 43.061, lon: 12.542, quota: 197 }];
   const serie = quattro(ora, { min: 1, max: 9, nubi: 5, vento: 2 }), m = serie[1]!, ti = serie[1]!.var.temp![Math.round((ora - m.t0) / ORA)]!;
   const oss: Osservazione[] = [{ st: 'a', var: 'temp', t: ora, v: ti - 3, q: 'valida' }, { st: 'b', var: 'temp', t: ora, v: ti + 5, q: 'valida' }, { st: 'c', var: 'temp', t: ora - 5 * ORA, v: 9, q: 'valida' }];
   const p = calcolaPiano(base(ora, { stazioni: st, osservazioni: oss, serie: { '*': serie } })), sc = Object.fromEntries(p.schede.map((s) => [s.stazione.id, s]));
-  assert.equal(sc.a!.impiego, 'usata'); assert.equal(sc.b!.stato, 'Escluso'); assert.match(sc.b!.motivo, /inversione/); assert.equal(sc.c!.stato, 'Dato vecchio'); assert.equal(p.qualita.stazioniUsate, 1);
-  assert.ok(p.notti[0]!.tminPrudente! < p.notti[0]!.tmin!.min); assert.equal(p.notti[0]!.tmin!.med, 1, 'la mediana dei modelli non cambia');
+  assert.equal(sc.a!.impiego, 'usata'); assert.ok(sc.a!.peso > 0.99); assert.ok(sc.b!.peso < 0.01); assert.equal(sc.c!.stato, 'Dato vecchio'); assert.equal(sc.c!.peso, 0);
+  const n = p.notti[0]!; assert.ok(n.tminPrudente! < n.tmin!.min); assert.ok(n.tmin!.med < 1 && n.tmin!.med > 0.4, `aggancio che svanisce: ${n.tmin!.med}`); assert.ok(Math.abs(p.campo!.temp - (ti - 3)) < 0.1); assert.ok(Math.abs(p.ritocco!.scarto + 3) < 0.1);
+  assert.equal(serie[1]!.var.temp![Math.round((ora - m.t0) / ORA)], ti, 'le serie scaricate non cambiano');
 });
 
 test('orizzonte: nessuna ora inventata, 14 giorni solo dove ci sono dati', () => {

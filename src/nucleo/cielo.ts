@@ -6,11 +6,11 @@ export const NOME_CIELO: Record<Cielo, string> = { sereno: 'Sereno', poco: 'Poco
 const daNubi = (n: number | null): Cielo => (n == null ? 'ignoto' : n <= 20 ? 'sereno' : n <= 50 ? 'poco' : n <= 85 ? 'nuvoloso' : 'coperto');
 export function cieloOra(o: OraPrev): Cielo {
   const p = o.pioggia?.med ?? 0;
-  if (o.temporali.length >= Math.min(2, o.n)) return 'temporale';
+  if (o.tuona) return 'temporale';
   if ((o.neve ?? 0) >= 0.1) return 'neve';
   if (p >= 0.3) return (o.nubi ?? 100) < 65 ? 'rovesci' : 'pioggia';
   if (p >= 0.1) return 'pioviggine';
-  if (o.nebbia >= Math.min(2, o.n)) return 'nebbia';
+  if (o.annebbia) return 'nebbia';
   return daNubi(o.nubi);
 }
 /** Riassunto di più ore: vince il fenomeno, altrimenti la nuvolosità mediana. */

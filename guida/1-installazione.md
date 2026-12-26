@@ -34,6 +34,8 @@ Gli avvisi ad app chiusa funzionano su entrambi, dopo la [guida 2](2-attivare-gl
 
 Tre passaggi, tutti saltabili: posizione, zone, piante. Quello che non sai resta «Non lo so».
 
+Per la posizione fai così: quando sei al campo apri Impostazioni, **Posizione del campo**, tocca **Usa la mia posizione adesso** e resta fermo una decina di secondi. L'app legge anche la quota del terreno e la confronta con quella del GPS.
+
 Da adesso il piano si aggiorna ogni volta che apri l'app. Ad app chiusa **non** arrivano avvisi meteo: per quelli vai alla [guida 2](2-attivare-gli-avvisi.md), oppure crea il promemoria fisso in Impostazioni, Avvisi.
 
 ## Aggiornare

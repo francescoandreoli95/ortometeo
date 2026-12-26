@@ -275,7 +275,6 @@ var IMPOSTAZIONI = {
   nomeApp: "OrtoMeteo Cannara",
   luogo: { nome: "Cannara (PG)", lat: 42.9945, lon: 12.5822, quota: null, precisione: null, confermato: false },
   approssima: true,
-  raggi: [10, 25, 50],
   minConfronti: 30,
   correzioneDaStazione: false,
   margini: { favorevoli: 4, parziali: 2, sfavorevoli: 1, avvallamento: 1 },
@@ -287,12 +286,27 @@ var IMPOSTAZIONI = {
 
 // src/nucleo/fonti/openmeteo.ts
 var MODELLI = {
-  italia_meteo_arpae_icon_2i: { nome: "ICON-2I", ente: "ItaliaMeteo / ARPAE", griglia: "2 km", giorni: 4, meta: "italia_meteo_arpae_icon_2i", nota: "Il pi\xF9 dettagliato sull\u2019Italia, fino a 72 ore." },
-  ecmwf_ifs: { nome: "IFS", ente: "ECMWF", griglia: "9 km", giorni: 15, meta: "ecmwf_ifs", nota: "Modello fisico europeo, fino a 15 giorni." },
-  dwd_icon_eu: { nome: "ICON-EU", ente: "DWD", griglia: "7 km", giorni: 6, meta: "dwd_icon_eu_native", nota: "Modello tedesco per l\u2019Europa, fino a 5 giorni." },
-  ncep_gfs_global: { nome: "GFS", ente: "NOAA", griglia: "13\u201325 km", giorni: 15, meta: "ncep_gfs013", nota: "Modello globale statunitense, fino a 16 giorni." }
+  italia_meteo_arpae_icon_2i: { nome: "ICON-2I", ente: "ItaliaMeteo / ARPAE", griglia: "2 km", giorni: 4, meta: "italia_meteo_arpae_icon_2i", nota: "Il pi\xF9 dettagliato sull\u2019Italia, fino a 72 ore.", famiglia: "icon", fine: true, base: 1 },
+  meteofrance_arome_france: { nome: "AROME", ente: "M\xE9t\xE9o-France", griglia: "2,5 km", giorni: 3, meta: "meteofrance_arome_france0025", nota: "Dettagliato, fino a 48 ore.", famiglia: "arome", fine: true, base: 1 },
+  meteoswiss_icon_ch1: { nome: "ICON-CH1", ente: "MeteoSwiss", griglia: "1 km", giorni: 3, meta: "meteoswiss_icon_ch1", nota: "Il pi\xF9 fitto di tutti, fino a 33 ore.", famiglia: "icon", fine: true, base: 1 },
+  meteoswiss_icon_ch2: { nome: "ICON-CH2", ente: "MeteoSwiss", griglia: "2 km", giorni: 6, meta: "meteoswiss_icon_ch2", nota: "Dettagliato, fino a 5 giorni.", famiglia: "icon", fine: true, base: 1 },
+  knmi_harmonie_arome_europe: { nome: "HARMONIE", ente: "KNMI", griglia: "5,5 km", giorni: 3, meta: "knmi_harmonie_arome_europe", nota: "Modello olandese per l\u2019Europa, fino a 60 ore.", famiglia: "arome", fine: true, base: 0.9 },
+  dmi_harmonie_arome_europe: { nome: "HARMONIE DINI", ente: "DMI", griglia: "2 km", giorni: 3, meta: "dmi_harmonie_arome_europe", nota: "Modello danese per l\u2019Europa, fino a 60 ore.", famiglia: "arome", fine: true, base: 0.9 },
+  dwd_icon_eu: { nome: "ICON-EU", ente: "DWD", griglia: "7 km", giorni: 6, meta: "dwd_icon_eu_native", nota: "Modello tedesco per l\u2019Europa, fino a 5 giorni.", famiglia: "icon", fine: false, base: 1 },
+  meteofrance_arpege_europe: { nome: "ARPEGE", ente: "M\xE9t\xE9o-France", griglia: "11 km", giorni: 5, meta: "meteofrance_arpege_europe", nota: "Modello francese per l\u2019Europa, fino a 4 giorni.", famiglia: "arome", fine: false, base: 0.9 },
+  ecmwf_ifs: { nome: "IFS", ente: "ECMWF", griglia: "9 km", giorni: 15, meta: "ecmwf_ifs", nota: "Modello fisico europeo, fino a 15 giorni.", famiglia: "ifs", fine: false, base: 1.6 },
+  dwd_icon_global: { nome: "ICON", ente: "DWD", griglia: "11 km", giorni: 8, meta: "dwd_icon", nota: "Modello tedesco globale, fino a 7 giorni.", famiglia: "icon", fine: false, base: 1 },
+  ukmo_global_deterministic_10km: { nome: "UKMO", ente: "Met Office", griglia: "10 km", giorni: 8, meta: "ukmo_global_deterministic_10km", nota: "Modello britannico globale, fino a 7 giorni.", famiglia: "ukmo", fine: false, base: 1.1 },
+  cmc_gem_gdps: { nome: "GEM", ente: "ECCC Canada", griglia: "15 km", giorni: 11, meta: "cmc_gem_gdps", nota: "Modello canadese globale, fino a 10 giorni.", famiglia: "gem", fine: false, base: 0.8 },
+  ncep_gfs_global: { nome: "GFS", ente: "NOAA", griglia: "13\u201325 km", giorni: 15, meta: "ncep_gfs013", nota: "Modello globale statunitense, fino a 16 giorni.", famiglia: "gfs", fine: false, base: 0.8 },
+  jma_gsm: { nome: "GSM", ente: "JMA", griglia: "55 km", giorni: 11, meta: "jma_gsm", nota: "Modello giapponese globale, celle grandi: conta poco.", famiglia: "jma", fine: false, base: 0.5 },
+  cma_grapes_global: { nome: "GRAPES", ente: "CMA", griglia: "15 km", giorni: 6, meta: "cma_grapes_global", nota: "Modello cinese globale, fino a 5 giorni.", famiglia: "cma", fine: false, base: 0.4 },
+  met_norway: { nome: "Locationforecast", ente: "MET Norway", griglia: "punto", giorni: 10, meta: "", nota: "La previsione dell\u2019istituto norvegese, la stessa del sito yr.no.", famiglia: "ifs", fine: false, base: 1 },
+  dwd_mosmix: { nome: "MOSMIX", ente: "DWD, tramite Bright Sky", griglia: "punto", giorni: 10, meta: "", nota: "Previsione tedesca corretta con la statistica di una stazione vicina.", famiglia: "mosmix", fine: false, base: 1 }
 };
 var ID_MODELLI = Object.keys(MODELLI);
+var ID_OPENMETEO = ID_MODELLI.filter((m) => MODELLI[m].meta);
+var ID_SERVIZIO = ["italia_meteo_arpae_icon_2i", "meteofrance_arome_france", "dwd_icon_eu", "ecmwf_ifs", "met_norway"];
 var NOMI = {
   temp: "temperature_2m",
   ur: "relative_humidity_2m",
@@ -309,18 +323,20 @@ var NOMI = {
   prob: "precipitation_probability",
   codice: "weather_code"
 };
+var SUOLO = ["italia_meteo_arpae_icon_2i", "ecmwf_ifs", "dwd_icon_eu"];
+var ALTRE = { met_norway: ["temp", "ur", "rugiada", "pioggia", "neve", "nubi", "vento", "codice"], dwd_mosmix: ["temp", "ur", "rugiada", "pioggia", "neve", "nubi", "vento", "raffica", "prob", "codice"] };
 function variabili(m) {
-  return Object.keys(NOMI).filter((v) => !(m === "ncep_gfs_global" && (v === "tsuolo" || v === "usuolo")) && !(v === "prob" && m !== "ecmwf_ifs"));
+  return ALTRE[m] ?? Object.keys(NOMI).filter((v) => !((v === "tsuolo" || v === "usuolo") && !SUOLO.includes(m)) && !(v === "prob" && m !== "ecmwf_ifs") && !(m === "jma_gsm" && (v === "raffica" || v === "rad" || v === "et0")));
 }
 var ORIGINE_METEO = "https://api.open-meteo.com";
-function urlPrevisione(m, lat, lon, quota, passati = 7, origine = ORIGINE_METEO, giorni = MODELLI[m].giorni) {
+function urlPrevisione(m, lat, lon, quota, passati = 7, origine = ORIGINE_METEO, giorni = MODELLI[m].giorni, altri = 3) {
   const p = new URLSearchParams({
     latitude: String(lat),
     longitude: String(lon),
     hourly: variabili(m).map((v) => NOMI[v]).join(","),
     models: m,
     forecast_days: String(giorni),
-    past_days: String(m === "ecmwf_ifs" ? passati : 1),
+    past_days: String(m === "ecmwf_ifs" ? passati : altri),
     timeformat: "unixtime",
     timezone: "GMT",
     wind_speed_unit: "kmh"
@@ -352,19 +368,29 @@ function leggiPrevisione(j, m, scaricata, emissione) {
   }
   return s;
 }
-function leggiEmissione(j) {
+function leggiEmissione(j, ora) {
   const t = j?.last_run_initialisation_time;
-  return typeof t === "number" && t > 1e9 ? t * 1e3 : null;
+  return typeof t === "number" && t > 1e9 && ora - t * 1e3 < 72 * ORA ? t * 1e3 : null;
 }
 var valore = (s, v, t) => {
   const i = Math.round((t - s.t0) / ORA);
   return i >= 0 && i < s.n ? s.var[v]?.[i] ?? null : null;
 };
 
+// src/nucleo/fonti/quote.ts
+var T = `42.94403,12.63867=212;43.06102,12.54195=189;43.04444,12.65833=753;42.94992,12.69172=229;43.06806,12.69861=705;43.10277,12.53751=212;43.0089,12.42546=170;42.8675,12.55833=312;43.14401,12.56509=233;43.1072,12.4356=297;43.12695,12.43469=191;43.105,12.37194=294;43.11333,12.785=504;42.82,12.68833=240;43.17722,12.65972=696;43.11361,12.37667=348;43.18806,12.59611=334;42.91649,12.33732=167;42.96955,12.29143=191;42.94194,12.28806=186;42.77472,12.52389=330;42.75,12.67111=346;42.77694,12.405=315;43.18,12.33833=423;42.755,12.73861=346;43.26028,12.68083=347;43.24083,12.78139=596;43.28472,12.53056=524;42.70694,12.50528=230;43.25977,12.38177=239;42.87556,12.20056=511;42.83983,12.9477=397;42.67028,12.65417=773;43.305,12.41917=520;42.6775,12.43694=482;43.1167,12.1417=285;43.11639,12.13694=291;43.34667,12.56583=470;42.70713,12.26381=156;43.18333,12.14167=258;42.64694,12.77361=598;43.04889,12.05917=267;42.60889,12.54056=300;42.6081,12.5428=284;43.375,12.72917=1091;42.93889,12.0275=513;43.4064,12.6589=646;43.12556,12.04028=265;42.89595,12.02092=241;42.72508,12.13591=109;42.71639,13.03111=609;42.78861,13.09944=615;42.55967,12.65037=123;42.64667,12.94889=932;42.55111,12.54278=105;43.43194,12.46111=638;42.71611,12.10639=269;42.55694,12.41694=322;43.3475,12.15917=299;42.53227,12.77353=373;43.16111,11.95278=297;42.75,13.19444=1434;43.45667,12.23833=289;43.51592,12.35595=736;42.98,12.32=220;43.01246,12.19865=228;43.25,12.77=468;42.97386,12.08164=331;43.13171,12.04229=261;42.87347,12.01516=250;42.86026,12.01229=388;43.04944,11.96143=249;43.02156,11.93772=358;42.52092,12.61282=259;42.96422,11.90034=346;43.02049,11.89145=357;42.94089,11.87056=1022;43.116,11.86165=292;43.03055,12.9175=756;43.11957,12.95295=668;42.98368,12.99405=956;43.19405,12.90042=471;43.15903,12.97075=470;43.18112,12.97333=442;43.3103,12.8242=476;43.25313,12.94332=561;43.07257,13.0869=414;43.1461,13.0661=496;43.33027,12.90403=354;42.9436,13.1425=730;43.0347,13.156=746;42.88622,13.16578=996;42.9119,13.1892=1911;42.9539,13.205=1798;42.8736,13.205=1792;43.46707,12.64052=393;43.42498,12.85635=303;42.9911,13.2392=1348;43.0067,13.2417=1353;43.4711,12.7264=679;43.43372,12.90434=250;43.22954,13.18845=221;43.40635,12.98029=190;42.895,13.27=1737;43.3886,13.0417=605;43.51215,12.55335=397;43.08003,13.28157=469;43.36842,13.07953=596;43.5153,12.62183=1097;42.9181,13.2989=1227;42.73848,13.23818=847;43.3158,13.1886=526;43.27486,12.0878=916;43.2692,11.99636=427;43.08453,11.84632=341;42.57611,12.20333=177;42.57611,12.96583=932;42.62694,12.10167=453;42.52528,12.86417=901;42.57611,13.01694=885;42.49139,12.79639=372;42.66083,11.98278=464`;
+var MAPPA = new Map(T.split(";").map((x) => {
+  const [k, v] = x.split("=");
+  return [k, +v];
+}));
+var DICHIARATE = { Bevagna: 205, "Bastia Umbra": 197, "La Bolsella": 696, Foligno: 222, Armenzano: 725, Petrignano: 210, "Ponte Nuovo di Torg.": 182, Bastardo: 325, Pianello: 249, "La Bruna": 247 };
+var quotaStazione = (rete, nome, lat, lon) => (rete === "dpcn-umbria" ? DICHIARATE[nome] : void 0) ?? MAPPA.get(`${lat},${lon}`) ?? null;
+var STAZIONI_QUOTATE = MAPPA.size;
+
 // src/nucleo/fonti/meteohub.ts
 var ORIGINE_METEOHUB = "https://meteohub.agenziaitaliameteo.it";
 var utc = (ms) => new Date(ms).toISOString().slice(0, 16).replace("T", " ");
-var PRODOTTI = { termo: "B12101 or B13003", pioggia: "B13011", vento: "B11001 or B11002 or B11041", rad: "B14198" };
+var PRODOTTI = { termo: "B12101 or B13003", temp: "B12101", pioggia: "B13011", vento: "B11001 or B11002 or B11041", rad: "B14198" };
 function urlOsservazioni(f, da, a, lat, lon, raggioKm, origine = ORIGINE_METEOHUB) {
   const dLat = raggioKm / 111.2, dLon = raggioKm / (111.2 * Math.cos(lat * Math.PI / 180));
   const p = new URLSearchParams({
@@ -376,7 +402,6 @@ function urlOsservazioni(f, da, a, lat, lon, raggioKm, origine = ORIGINE_METEOHU
   });
   return `${origine}/api/observations?${p}`;
 }
-var QUOTE = { Bevagna: 205, "Bastia Umbra": 197, "La Bolsella": 696, Foligno: 222, Armenzano: 725, Petrignano: 210, "Ponte Nuovo di Torg.": 182, Bastardo: 325, Pianello: 249, "La Bruna": 247 };
 var CODICI = {
   B12101: { var: "temp", conv: (v) => Math.round((v - 273.15) * 10) / 10, lev: "103,2000,0,0" },
   B13003: { var: "ur", conv: (v) => v, lev: "103,2000,0,0" },
@@ -394,7 +419,7 @@ function leggiOsservazioni(j) {
     const det = (k) => (s.details ?? []).find((x) => x.var === k)?.val;
     const id = `${s.net}:${s.lat},${s.lon}`;
     const nome = String(det("B01019") ?? s.ident ?? "Senza nome");
-    stazioni.push({ id, nome, rete: String(s.net), lat: s.lat, lon: s.lon, quota: typeof det("B07030") === "number" ? det("B07030") : s.net === "dpcn-umbria" ? QUOTE[nome] ?? null : null });
+    stazioni.push({ id, nome, rete: String(s.net), lat: s.lat, lon: s.lon, quota: typeof det("B07030") === "number" ? det("B07030") : quotaStazione(String(s.net), nome, s.lat, s.lon) });
     let pioggia = null;
     for (const p of d.prod ?? []) {
       if (p.var === "B13011") {
@@ -445,14 +470,14 @@ function sole(lat, lon, dataIso) {
     let frazione = 0.5 - lon / 360 + segno * 0.25;
     for (let i = 0; i < 3; i++) {
       const jd = (base + frazione * GIORNO) / GIORNO + 24405875e-1;
-      const T = (jd - 2451545) / 36525;
-      const L0 = (280.46646 + T * (36000.76983 + 3032e-7 * T)) % 360;
-      const M = 357.52911 + T * (35999.05029 - 1537e-7 * T);
-      const e = 0.016708634 - T * (42037e-9 + 1267e-10 * T);
-      const C = Math.sin(M * R) * (1.914602 - T * (4817e-6 + 14e-6 * T)) + Math.sin(2 * M * R) * (0.019993 - 101e-6 * T) + Math.sin(3 * M * R) * 289e-6;
-      const om = 125.04 - 1934.136 * T;
+      const T2 = (jd - 2451545) / 36525;
+      const L0 = (280.46646 + T2 * (36000.76983 + 3032e-7 * T2)) % 360;
+      const M = 357.52911 + T2 * (35999.05029 - 1537e-7 * T2);
+      const e = 0.016708634 - T2 * (42037e-9 + 1267e-10 * T2);
+      const C = Math.sin(M * R) * (1.914602 - T2 * (4817e-6 + 14e-6 * T2)) + Math.sin(2 * M * R) * (0.019993 - 101e-6 * T2) + Math.sin(3 * M * R) * 289e-6;
+      const om = 125.04 - 1934.136 * T2;
       const lam = L0 + C - 569e-5 - 478e-5 * Math.sin(om * R);
-      const eps = 23 + (26 + (21.448 - T * (46.815 + T * (59e-5 - T * 1813e-6))) / 60) / 60 + 256e-5 * Math.cos(om * R);
+      const eps = 23 + (26 + (21.448 - T2 * (46.815 + T2 * (59e-5 - T2 * 1813e-6))) / 60) / 60 + 256e-5 * Math.cos(om * R);
       const dec = Math.asin(Math.sin(eps * R) * Math.sin(lam * R)) / R;
       const y = Math.tan(eps / 2 * R) ** 2;
       const eqt = 4 / R * (y * Math.sin(2 * L0 * R) - 2 * e * Math.sin(M * R) + 4 * e * y * Math.sin(M * R) * Math.cos(2 * L0 * R) - 0.5 * y * y * Math.sin(4 * L0 * R) - 1.25 * e * e * Math.sin(2 * M * R));
@@ -467,6 +492,146 @@ function sole(lat, lon, dataIso) {
 function distanzaKm(lat1, lon1, lat2, lon2) {
   const h = Math.sin((lat2 - lat1) * R / 2) ** 2 + Math.cos(lat1 * R) * Math.cos(lat2 * R) * Math.sin((lon2 - lon1) * R / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(h));
+}
+
+// src/nucleo/analisi.ts
+var RAGGI = { attuali: 60, storico: 30, pioggia: 15, servizio: 30 };
+var TARATURA = { distanza: 9, dislivello: 95, tipico: -65e-4, larga: 22 };
+var VICINANZA_MINIMA = 0.15;
+function mediaPesata(v, w) {
+  let s = 0, t = 0;
+  for (let i = 0; i < v.length; i++) {
+    s += v[i] * w[i];
+    t += w[i];
+  }
+  return t > 0 ? s / t : null;
+}
+function quantilePesato(v, w, p) {
+  if (!v.length) return null;
+  const i = v.map((_, k) => k).sort((a, b) => v[a] - v[b]);
+  let tot = 0;
+  for (const x of w) tot += x;
+  if (!(tot > 0)) return null;
+  let c = 0, vp = v[i[0]], cp = -Infinity;
+  for (const k of i) {
+    const q = (c + w[k] / 2) / tot;
+    if (q >= p) return cp === -Infinity || q === cp ? v[k] : vp + (v[k] - vp) * (p - cp) / (q - cp);
+    c += w[k];
+    vp = v[k];
+    cp = q;
+  }
+  return vp;
+}
+var medianaPesata = (v, w) => quantilePesato(v, w, 0.5);
+var vicinanza = (d, dz) => 1 / (1 + (d / TARATURA.distanza) ** 2) ** 2 * Math.exp(-((dz / TARATURA.dislivello) ** 2) / 2);
+var fiduciaRete = (rete) => rete === "mnw" ? 0.7 : 1;
+function stima(l, z0) {
+  if (!l.length) return null;
+  const T2 = TARATURA, r = l.filter((x) => Math.abs(x.z - z0) <= 700), g = r.map((x) => x.fiducia / (1 + (x.d / T2.larga) ** 2));
+  let sw = 0, sz = 0, sv = 0, a = 0, b = 0;
+  r.forEach((x, i) => {
+    sw += g[i];
+    sz += g[i] * x.z;
+    sv += g[i] * x.v;
+  });
+  const mz = sz / (sw || 1), mv = sv / (sw || 1);
+  r.forEach((x, i) => {
+    a += g[i] * (x.z - mz) * (x.v - mv);
+    b += g[i] * (x.z - mz) ** 2;
+  });
+  const freno = 2160 * Math.max(1, sw), k = r.length < 4 ? T2.tipico : Math.max(-0.012, Math.min(0.015, (a + freno * T2.tipico) / (b + freno)));
+  const val = l.map((x) => x.v + k * (z0 - x.z)), base = l.map((x) => x.fiducia * vicinanza(x.d, x.z - z0)), somma2 = base.reduce((x, y) => x + y, 0);
+  if (!(somma2 > 0)) return null;
+  const med = medianaPesata(val, base), sc = Math.max(1, medianaPesata(val.map((v) => Math.abs(v - med)), base) * 1.5), w = base.map((x, i) => x * Math.min(1, 2 * sc / Math.max(1e-6, Math.abs(val[i] - med)))), tot = w.reduce((x, y) => x + y, 0);
+  const pesi = /* @__PURE__ */ new Map(), valori = /* @__PURE__ */ new Map();
+  l.forEach((x, i) => {
+    pesi.set(x.id, w[i] / tot);
+    valori.set(x.id, val[i]);
+  });
+  return { v: mediaPesata(val, w), gradiente: k, n: l.length, vicinanza: somma2, pesi, valori };
+}
+function analisiOraria(stazioni, oss, lat, lon, z0, da, a) {
+  const s = new Map(stazioni.filter((x) => x.quota != null).map((x) => [x.id, { z: x.quota, d: distanzaKm(lat, lon, x.lat, x.lon), f: fiduciaRete(x.rete) }])), ore = /* @__PURE__ */ new Map();
+  for (const o of oss) {
+    if (o.var !== "temp" || o.q !== "valida" || o.t < da - ORA / 2 || o.t > a) continue;
+    const t = Math.round(o.t / ORA) * ORA, sc = Math.abs(o.t - t);
+    if (sc > 16 * 6e4 || t > a || !s.has(o.st)) continue;
+    let m = ore.get(t);
+    if (!m) ore.set(t, m = /* @__PURE__ */ new Map());
+    const v = m.get(o.st);
+    if (!v || sc < v.sc) m.set(o.st, { v: o.v, sc });
+  }
+  const out = /* @__PURE__ */ new Map();
+  for (const [t, m] of [...ore].sort((x, y) => x[0] - y[0])) {
+    if (m.size < 3) continue;
+    const r = stima([...m].map(([id, o]) => {
+      const x = s.get(id);
+      return { id, v: o.v, z: x.z, d: x.d, fiducia: x.f };
+    }), z0);
+    if (r && r.vicinanza >= VICINANZA_MINIMA) out.set(t, r.v);
+  }
+  return out;
+}
+function pioggiaAlCampo(stazioni, oss, lat, lon) {
+  const s = new Map(stazioni.map((x) => [x.id, { d: distanzaKm(lat, lon, x.lat, x.lon), nome: x.nome, f: fiduciaRete(x.rete) }])), ore = /* @__PURE__ */ new Map(), nomi = /* @__PURE__ */ new Map();
+  for (const o of oss) {
+    if (o.var !== "pioggia" || o.q !== "valida" || (o.dur ?? 3600) < 3e3) continue;
+    const x = s.get(o.st);
+    if (!x || x.d > RAGGI.pioggia) continue;
+    let m = ore.get(o.t);
+    if (!m) ore.set(o.t, m = { v: [], w: [] });
+    m.v.push(o.v);
+    m.w.push(x.f / (1 + (x.d / 5) ** 2) ** 1.5);
+    nomi.set(x.nome, x.d);
+  }
+  return { ore: [...ore].sort((a, b) => a[0] - b[0]).map(([t, m]) => ({ t, mm: Math.round(mediaPesata(m.v, m.w) * 100) / 100 })), stazioni: [...nomi].sort((a, b) => a[1] - b[1]).map((x) => x[0]) };
+}
+var es = (t) => Math.exp(17.625 * t / (243.04 + t));
+var rugiadaDa = (t, ur) => {
+  const g = Math.log(Math.max(1, Math.min(100, ur)) / 100) + 17.625 * t / (243.04 + t);
+  return 243.04 * g / (17.625 - g);
+};
+var umiditaDa = (t, td2) => Math.max(1, Math.min(100, 100 * es(Math.min(td2, t)) / es(t)));
+
+// src/nucleo/fonti/altre.ts
+var ORIGINE_NORVEGIA = "https://api.met.no";
+var urlNorvegia = (lat, lon, quota, origine = ORIGINE_NORVEGIA) => `${origine}/weatherapi/locationforecast/2.0/complete?lat=${+lat.toFixed(4)}&lon=${+lon.toFixed(4)}${quota == null ? "" : `&altitude=${Math.round(quota)}`}`;
+var num = (x) => typeof x === "number" && Number.isFinite(x) ? x : null;
+var vuote = (k, n) => Object.fromEntries(k.map((v) => [v, Array(n).fill(null)]));
+function leggiNorvegia(j, scaricata, quota, scade = null) {
+  const p = j?.properties?.timeseries;
+  if (!Array.isArray(p) || p.length < 2) throw new Error("MET Norway: risposta senza previsioni");
+  const passi = p.map((x) => ({ t: Date.parse(x.time), d: x.data })).filter((x) => x.t % ORA === 0 && num(x.d?.instant?.details?.air_temperature) != null);
+  if (passi.length < 2) throw new Error("MET Norway: formato inatteso");
+  const t0 = passi[0].t, n = Math.round((passi[passi.length - 1].t - t0) / ORA) + 1, v = vuote(["temp", "ur", "rugiada", "pioggia", "neve", "nubi", "vento", "codice"], n);
+  const CAMPI = [["temp", "air_temperature", 1], ["ur", "relative_humidity", 1], ["rugiada", "dew_point_temperature", 1], ["nubi", "cloud_area_fraction", 1], ["vento", "wind_speed", 3.6]];
+  for (let i = 0; i < passi.length; i++) {
+    const a = passi[i], b = passi[i + 1], h = b ? Math.round((b.t - a.t) / ORA) : 0, i0 = Math.round((a.t - t0) / ORA), ia = a.d.instant.details;
+    for (const [k, nome, f] of CAMPI) {
+      const x = num(ia[nome]);
+      if (x == null) continue;
+      v[k][i0] = Math.round(x * f * 10) / 10;
+      const y = b ? num(b.d.instant.details[nome]) : null;
+      if (y != null && h > 1 && h <= 6) for (let q = 1; q < h; q++) v[k][i0 + q] = Math.round((x + (y - x) * q / h) * f * 10) / 10;
+    }
+    if (!b || h < 1 || h > 6) continue;
+    const s = h === 1 ? a.d.next_1_hours : a.d.next_6_hours ?? a.d.next_1_hours, mm2 = num(s?.details?.precipitation_amount), sim = String(s?.summary?.symbol_code ?? "");
+    for (let q = 1; q <= h; q++) {
+      const i1 = i0 + q;
+      if (mm2 != null) {
+        v.pioggia[i1] = Math.round(mm2 / h * 100) / 100;
+        v.neve[i1] = /snow/.test(sim) ? Math.round(mm2 / h * 70) / 100 : /sleet/.test(sim) ? Math.round(mm2 / h * 30) / 100 : 0;
+      }
+      if (sim) v.codice[i1] = /thunder/.test(sim) ? 95 : /fog/.test(sim) ? 45 : 1;
+    }
+    if (h === 6 && s) {
+      const mx = num(s.details?.air_temperature_max), mn = num(s.details?.air_temperature_min), tr = [...v.temp.slice(i0, i0 + 6), num(b.d.instant.details.air_temperature)].filter((x) => x != null);
+      if (mx != null && mx > Math.max(...tr)) v.temp[i0 + 2] = mx;
+      if (mn != null && mn < Math.min(...tr)) v.temp[i0 + 4] = mn;
+    }
+  }
+  const em = Date.parse(j.properties?.meta?.updated_at ?? "");
+  return { modello: "met_norway", emissione: Number.isFinite(em) ? em : null, scaricata, quota, t0, n, var: v, ...scade ? { scade } : {} };
 }
 
 // src/nucleo/statistica.ts
@@ -591,11 +756,131 @@ function statoSensore(s, ultima, ora) {
   return r <= Math.max(30, s.frequenzaMin * 3) ? "attivo" : r <= Math.max(180, s.frequenzaMin * 12) ? "in_ritardo" : "offline";
 }
 
+// src/nucleo/pesatura.ts
+var ORE_MINIME = 24;
+var ORE_CONFRONTO = 72;
+var TAU = 6;
+var TETTO_FAMIGLIA = 0.45;
+var PREMIO_FINE = 1.3;
+function tara(serie, misure2, ora, quota = null) {
+  const voci = {}, e = /* @__PURE__ */ new Map();
+  let ore = 0;
+  for (const s of serie) {
+    const dq = corrediQuota(s, quota);
+    let q = 0, a = 0, n = 0;
+    for (const [t, v] of misure2) {
+      if (t > ora || t < ora - (ORE_CONFRONTO + 1) * ORA) continue;
+      const p = valore(s, "temp", t);
+      if (p == null) continue;
+      const d = p - dq - v;
+      q += d * d;
+      a += Math.abs(d);
+      n++;
+    }
+    if (n) e.set(s.modello, { mse: q / n, mae: a / n, n });
+    ore = Math.max(ore, n);
+  }
+  const premio = (m) => MODELLI[m].fine ? PREMIO_FINE : 1, tarati = serie.filter((s) => (e.get(s.modello)?.n ?? 0) >= ORE_MINIME), w = /* @__PURE__ */ new Map();
+  for (const s of tarati) w.set(s.modello, premio(s.modello) / (e.get(s.modello).mse + 0.25));
+  const tipico = mediana([...w.values()]);
+  for (const s of serie) if (!w.has(s.modello)) w.set(s.modello, tipico != null ? 0.8 * tipico : MODELLI[s.modello].base * premio(s.modello));
+  if (w.size >= 6) for (let i = 0; i < 20; i++) {
+    let tot = 0;
+    const f = /* @__PURE__ */ new Map();
+    for (const [m, x] of w) {
+      tot += x;
+      f.set(MODELLI[m].famiglia, (f.get(MODELLI[m].famiglia) ?? 0) + x);
+    }
+    for (const [m, x] of w) {
+      const q = f.get(MODELLI[m].famiglia) / tot;
+      if (q > TETTO_FAMIGLIA) w.set(m, x * TETTO_FAMIGLIA / q);
+    }
+  }
+  const media2 = [...w.values()].reduce((a, b) => a + b, 0) / (w.size || 1);
+  for (const [m, x] of w) {
+    const r = e.get(m);
+    voci[m] = { breve: x / media2, lungo: MODELLI[m].base, errore: r && r.n >= ORE_MINIME ? Math.round(r.mae * 100) / 100 : null, ore: r?.n ?? 0 };
+  }
+  return { il: ora, ore, voci };
+}
+function pesoA(s, t) {
+  const p = s.pesi;
+  if (!p) return 1;
+  const k = Math.max(0, Math.min(1, (t - p.ora - GIORNO) / (4 * GIORNO)));
+  return p.breve + (p.lungo - p.breve) * k;
+}
+function interpola(s, k, t) {
+  const t0 = Math.floor(t / ORA) * ORA, a = valore(s, k, t0);
+  if (t === t0) return a;
+  const b = valore(s, k, t0 + ORA);
+  return a == null || b == null ? a ?? b : a + (b - a) * (t - t0) / ORA;
+}
+var corrediQuota = (s, quota) => quota == null || s.quota == null ? 0 : TARATURA.tipico * (s.quota - quota);
+var eta = (s, ora) => Math.max(0.05, Math.exp(-Math.max(0, (ora - s.scaricata) / ORA - 12) / 24));
+function attesa(serie, tar, quota, ora) {
+  let a = 0, w = 0;
+  for (const s of serie) {
+    const v = interpola(s, "temp", ora), p = (tar.voci[s.modello]?.breve ?? 1) * eta(s, ora);
+    if (v != null) {
+      a += (v - corrediQuota(s, quota)) * p;
+      w += p;
+    }
+  }
+  return w > 0 ? a / w : null;
+}
+function prepara2(serie, tar, m, ora) {
+  return serie.map((s) => {
+    const temp = s.var.temp;
+    if (!temp) return s;
+    const T2 = temp.slice(), dq = corrediQuota(s, m.quota), i0 = (t) => Math.round((t - s.t0) / ORA), v = tar?.voci[s.modello], var2 = { ...s.var, temp: T2 };
+    if (Math.abs(dq) >= 0.05) {
+      for (let i = 0; i < T2.length; i++) if (T2[i] != null) T2[i] = T2[i] - dq;
+    }
+    const td2 = s.var.rugiada?.slice() ?? null, base = { ...s, var: var2 };
+    if (m.adesso) {
+      const a = interpola(base, "temp", ora), b = td2 ? interpola(s, "rugiada", ora) : null, d = a == null ? 0 : m.adesso.temp - a, e = b == null || m.adesso.rugiada == null ? 0 : m.adesso.rugiada - b;
+      for (let i = Math.max(0, i0(ora - 12 * ORA)); i < Math.min(s.n, i0(ora + 36 * ORA)); i++) {
+        const f = Math.exp(-Math.max(0, Math.abs(s.t0 + i * ORA - ora) - ORA / 2) / (TAU * ORA));
+        if (T2[i] != null) T2[i] = T2[i] + d * f;
+        if (td2 && td2[i] != null) td2[i] = td2[i] + e * f;
+      }
+    }
+    for (const [t, x] of m.passate) {
+      const i = i0(t);
+      if (t <= ora && i >= 0 && i < s.n && T2[i] != null) T2[i] = x;
+    }
+    if (m.pioggia.length && s.var.pioggia) {
+      const p = s.var.pioggia.slice();
+      for (const x of m.pioggia) {
+        const i = i0(x.t);
+        if (x.t <= ora && i >= 0 && i < s.n && p[i] != null) p[i] = x.mm;
+      }
+      var2.pioggia = p;
+    }
+    if (td2) {
+      var2.rugiada = td2;
+      const ur = s.var.ur ? s.var.ur.slice() : null;
+      for (let i = 0; i < T2.length; i++) {
+        if (T2[i] == null || td2[i] == null) continue;
+        if (td2[i] > T2[i]) td2[i] = T2[i];
+        if (ur && (T2[i] !== temp[i] || td2[i] !== s.var.rugiada[i])) ur[i] = Math.round(umiditaDa(T2[i], td2[i]));
+      }
+      if (ur) var2.ur = ur;
+    }
+    return { ...base, ...v ? { pesi: { breve: v.breve * eta(s, ora), lungo: v.lungo * eta(s, ora), ora } } : {} };
+  });
+}
+function quote(serie, t) {
+  const w = serie.filter((s) => valore(s, "temp", t) != null).map((s) => [s.modello, pesoA(s, t)]), tot = w.reduce((a, x) => a + x[1], 0) || 1;
+  return new Map(w.map(([m, x]) => [m, x / tot]));
+}
+
 // src/nucleo/previsione.ts
 var fascia = (a) => a.length ? { min: minimo(a), med: mediana(a), max: massimo(a) } : null;
 var med1 = (a) => mediana(numeri(a));
-var buf = [0, 0, 0, 0, 0, 0, 0, 0];
-function raccogli(serie, k, t) {
+var buf = Array(32).fill(0);
+var pes = Array(32).fill(0);
+function raccogli(serie, k, t, w) {
   let n = 0;
   for (let j = 0; j < serie.length; j++) {
     const s = serie[j], a = s.var[k];
@@ -607,36 +892,85 @@ function raccogli(serie, k, t) {
     let p = n++;
     while (p > 0 && buf[p - 1] > v) {
       buf[p] = buf[p - 1];
+      pes[p] = pes[p - 1];
       p--;
     }
     buf[p] = v;
+    pes[p] = w[j];
   }
   return n;
 }
 var medBuf = (n) => n === 0 ? null : n % 2 ? buf[(n - 1) / 2] : (buf[n / 2 - 1] + buf[n / 2]) / 2;
-function creaOra(serie, t) {
-  let n = raccogli(serie, "temp", t);
+var mpBuf = (n) => {
   if (!n) return null;
-  const temp = { min: buf[0], med: medBuf(n), max: buf[n - 1] }, nT = n;
-  const modelli = {}, temporali = [], grandine = [];
-  let nebbia = 0;
-  for (const s of serie) {
+  let s = 0, t = 0;
+  for (let i = 0; i < n; i++) {
+    s += buf[i] * pes[i];
+    t += pes[i];
+  }
+  return t > 0 ? s / t : medBuf(n);
+};
+var qBuf = (n, p) => {
+  let tot = 0;
+  for (let i = 0; i < n; i++) tot += pes[i];
+  let c = 0, vp = buf[0], cp = -1;
+  for (let i = 0; i < n; i++) {
+    const q = (c + pes[i] / 2) / tot;
+    if (q >= p) return cp < 0 || q === cp ? buf[i] : vp + (buf[i] - vp) * (p - cp) / (q - cp);
+    c += pes[i];
+    vp = buf[i];
+    cp = q;
+  }
+  return vp;
+};
+var MOLTE = 6;
+var estremo = (n, alto) => n < MOLTE ? buf[alto ? n - 1 : 0] : qBuf(n, alto ? 0.9 : 0.1);
+function riassumi(v, w, pesata, tipo = "media") {
+  if (!v.length) return null;
+  if (!pesata) return fascia(v);
+  const n = v.length, i = v.map((_, k) => k).sort((a, b) => v[a] - v[b]);
+  i.forEach((k, p) => {
+    buf[p] = v[k];
+    pes[p] = w[k];
+  });
+  return { min: estremo(n, false), med: tipo === "media" ? mpBuf(n) : qBuf(n, 0.5), max: estremo(n, true) };
+}
+var conPesi = (serie) => serie.some((s) => s.pesi);
+function creaOra(serie, t) {
+  const pesata = conPesi(serie), w = serie.map((s) => pesoA(s, t)), centro2 = pesata ? mpBuf : medBuf;
+  let n = raccogli(serie, "temp", t, w);
+  if (!n) return null;
+  const temp = { min: estremo(n, false), med: centro2(n), max: estremo(n, true) }, nT = n;
+  const modelli = {};
+  let temporali = [], grandine = [], nebbia = 0, cod = 0, tuoni = 0, foschia = 0;
+  serie.forEach((s, j) => {
     const v = valore(s, "temp", t), c = valore(s, "codice", t);
     if (v != null) modelli[s.modello] = v;
-    if (c != null && c >= 95) {
+    if (c == null) return;
+    cod += w[j];
+    if (c >= 95) {
+      tuoni += w[j];
       temporali.push(s.modello);
       if (c === 96 || c === 99) grandine.push(s.modello);
     }
-    if (c === 45 || c === 48) nebbia++;
+    if (c === 45 || c === 48) {
+      nebbia++;
+      foschia += w[j];
+    }
+  });
+  if (nT >= MOLTE && tuoni < 0.12 * cod) {
+    temporali = [];
+    grandine = [];
   }
-  const m = (k) => medBuf(raccogli(serie, k, t));
-  n = raccogli(serie, "pioggia", t);
-  const pioggia = n ? { min: buf[0], med: medBuf(n), max: buf[n - 1] } : null;
-  n = raccogli(serie, "raffica", t);
-  const raffica = medBuf(n), rafficaMax = n ? buf[n - 1] : null;
-  n = raccogli(serie, "prob", t);
-  const prob = n ? buf[n - 1] : null;
-  return { t, n: nT, temp, modelli, rugiada: m("rugiada"), ur: m("ur"), nubi: m("nubi"), vento: m("vento"), raffica, rafficaMax, pioggia, prob, neve: m("neve"), rad: m("rad"), et0: m("et0"), tsuolo: m("tsuolo"), usuolo: m("usuolo"), temporali, grandine, nebbia };
+  const m = (k) => centro2(raccogli(serie, k, t, w));
+  n = raccogli(serie, "pioggia", t, w);
+  const pioggia = n ? { min: estremo(n, false), med: pesata ? qBuf(n, 0.5) : medBuf(n), max: estremo(n, true) } : null;
+  n = raccogli(serie, "raffica", t, w);
+  const raffica = centro2(n), rafficaMax = n ? estremo(n, true) : null;
+  const ifs = serie.find((s) => s.modello === "ecmwf_ifs"), p0 = ifs ? valore(ifs, "prob", t) : null;
+  n = p0 == null ? raccogli(serie, "prob", t, w) : 0;
+  const prob = p0 ?? (n ? buf[n - 1] : null);
+  return { t, n: nT, temp, modelli, rugiada: m("rugiada"), ur: m("ur"), nubi: m("nubi"), vento: m("vento"), raffica, rafficaMax, pioggia, prob, neve: m("neve"), rad: m("rad"), et0: m("et0"), tsuolo: m("tsuolo"), usuolo: m("usuolo"), temporali, grandine, nebbia, tuona: nT >= MOLTE ? tuoni >= 0.25 * cod && tuoni > 0 : temporali.length > 0 && temporali.length >= Math.min(2, nT), annebbia: nT >= MOLTE ? foschia >= 0.3 * cod && foschia > 0 : nebbia > 0 && nebbia >= Math.min(2, nT) };
 }
 var memoria = /* @__PURE__ */ new WeakMap();
 function combina(serie, da, a) {
@@ -660,7 +994,7 @@ function notte(serie, lat, lon, sera, ora, ritocco, corr) {
   const inizio = sole(lat, lon, sera).tramonto, fine = sole(lat, lon, piuGiorni(sera, 1)).alba + ORA;
   const ore = combina(serie, inizio, fine);
   const perModello = {};
-  const mm2 = [];
+  const mm2 = [], ww = [], mezza = (inizio + fine) / 2;
   const attese = Math.floor(fine / ORA) - Math.floor(inizio / ORA) + 1;
   for (const s of serie) {
     const v = numeri(ore.map((o) => o.modelli[s.modello]));
@@ -669,9 +1003,10 @@ function notte(serie, lat, lon, sera, ora, ritocco, corr) {
       if (corr?.applicata && corr.periodo === "notte") m += corr.scarto;
       perModello[s.modello] = m;
       mm2.push(m);
+      ww.push(pesoA(s, mezza));
     }
   }
-  const tmin = fascia(mm2);
+  const tmin = riassumi(mm2, ww, conPesi(serie));
   let oraMinima = null, min2 = Infinity;
   for (const o of ore) if (o.temp.med < min2) {
     min2 = o.temp.med;
@@ -689,7 +1024,7 @@ function notte(serie, lat, lon, sera, ora, ritocco, corr) {
 }
 function giorno(serie, data, corr = null) {
   const da = daData(data), a = daData(piuGiorni(data, 1)) - ORA, ore = combina(serie, da, a), attese = (a - da) / ORA + 1;
-  const mn = [], mx = [], pp = [], ee = [];
+  const mn = [], mx = [], pp = [], ee = [], w = [], wp = [], we = [], pesata = conPesi(serie), mezzo = da + 14 * ORA;
   for (const s of serie) {
     let n = 0, lo = Infinity, hi = -Infinity, p = 0, np = 0, e = 0, ne = 0;
     for (const o of ore) {
@@ -711,10 +1046,18 @@ function giorno(serie, data, corr = null) {
       }
     }
     if (n < attese - 2) continue;
+    const k = pesoA(s, mezzo);
+    w.push(k);
     mn.push(lo);
     mx.push(hi + (corr?.applicata && corr.periodo === "giorno" ? corr.scarto : 0));
-    if (np >= attese - 2) pp.push(p);
-    if (ne >= attese - 2) ee.push(e);
+    if (np >= attese - 2) {
+      pp.push(p);
+      wp.push(k);
+    }
+    if (ne >= attese - 2) {
+      ee.push(e);
+      we.push(k);
+    }
   }
   let oraMax = null, m = -Infinity;
   for (const o of ore) if (o.temp.med > m) {
@@ -722,15 +1065,15 @@ function giorno(serie, data, corr = null) {
     oraMax = o.t;
   }
   const unici = (k) => [...new Set(ore.flatMap((o) => o[k]))];
-  const pioggia = fascia(pp), nubi = med1(ore.filter((o) => (o.rad ?? 0) > 20).map((o) => o.nubi)), temporali = unici("temporali"), neveSerie = numeri(ore.map((o) => o.neve)), neve = neveSerie.length ? somma(neveSerie) : null;
-  const codice2 = temporali.length >= 2 ? "temporale" : (neve ?? 0) >= 1 ? "neve" : (pioggia?.med ?? 0) >= 1 ? "pioggia" : nubi == null ? "variabile" : nubi < 30 ? "sereno" : nubi < 75 ? "variabile" : "coperto";
+  const pioggia = riassumi(pp, wp, pesata, "mediana"), nubi = med1(ore.filter((o) => (o.rad ?? 0) > 20).map((o) => o.nubi)), temporali = unici("temporali"), neveSerie = numeri(ore.map((o) => o.neve)), neve = neveSerie.length ? somma(neveSerie) : null;
+  const codice2 = ore.some((o) => o.tuona) ? "temporale" : (neve ?? 0) >= 1 ? "neve" : (pioggia?.med ?? 0) >= 1 ? "pioggia" : nubi == null ? "variabile" : nubi < 30 ? "sereno" : nubi < 75 ? "variabile" : "coperto";
   return {
     data,
     ore,
     completo: ore.length >= attese - 2,
     nModelli: mx.length,
-    tmin: fascia(mn),
-    tmax: fascia(mx),
+    tmin: riassumi(mn, w, pesata),
+    tmax: riassumi(mx, w, pesata),
     oraMax,
     pioggia,
     prob: massimo(numeri(ore.map((o) => o.prob))),
@@ -738,7 +1081,7 @@ function giorno(serie, data, corr = null) {
     raffica: massimo(numeri(ore.map((o) => o.raffica))),
     rafficaMax: massimo(numeri(ore.map((o) => o.rafficaMax))),
     neve,
-    et0: ee.length ? mediana(ee) : null,
+    et0: riassumi(ee, we, pesata)?.med ?? null,
     radMax: massimo(numeri(ore.map((o) => o.rad))),
     temporali,
     grandine: unici("grandine"),
@@ -759,73 +1102,80 @@ function etaDati(serie, ora) {
   if (!serie.length) return null;
   return Math.min(...serie.map((s) => (ora - s.scaricata) / ORA));
 }
-function quadroStazioni(stazioni, oss, serie, lat, lon, quota, ora, imp) {
+function quadroStazioni(stazioni, oss, serie, lat, lon, quota, ora) {
   const perStaz = /* @__PURE__ */ new Map();
   for (const o of oss) {
+    if (o.t < ora - 8 * ORA && !(o.var === "pioggia" && o.t > ora - 12 * ORA)) continue;
     let m = perStaz.get(o.st);
     if (!m) perStaz.set(o.st, m = /* @__PURE__ */ new Map());
     const a = m.get(o.var);
     if (a) a.push(o);
     else m.set(o.var, [o]);
   }
-  const q0 = quota ?? serie.find((s) => s.quota != null)?.quota ?? (distanzaKm(lat, lon, 42.9945, 12.5822) < 3 ? 195 : null);
+  const q0 = quota ?? serie.find((s) => s.quota != null && s.modello !== "dwd_mosmix")?.quota ?? (distanzaKm(lat, lon, 42.9945, 12.5822) < 3 ? 192 : null);
   const schede = stazioni.map((s) => {
     const letture = {};
     for (const [v, a] of perStaz.get(s.id) ?? []) {
       const c = controlla(a, ora).filter((x) => x.q !== "scartata"), u = c[c.length - 1];
       if (u) letture[v] = { v: u.v, t: u.t, q: u.q, ...u.motivo ? { motivo: u.motivo } : {} };
     }
-    return { stazione: s, distanza: distanzaKm(lat, lon, s.lat, s.lon), dislivello: s.quota != null && q0 != null ? s.quota - q0 : null, letture, impiego: "contesto", motivo: "", stato: "Attivo" };
-  }).sort((a, b) => a.distanza - b.distanza);
-  const fresca = (s) => s.letture.temp != null && ora - s.letture.temp.t <= 90 * 6e4;
-  const quoteVicine = (s) => s.dislivello != null && Math.abs(s.dislivello) <= 150;
-  const temps = schede.filter((s) => fresca(s) && quoteVicine(s) && s.distanza <= imp.raggi[1]).map((s) => s.letture.temp.v);
+    return { stazione: s, distanza: distanzaKm(lat, lon, s.lat, s.lon), dislivello: s.quota != null && q0 != null ? s.quota - q0 : null, letture, impiego: "contesto", motivo: "", stato: "Attivo", peso: 0, alCampo: null };
+  }).filter((s) => Object.keys(s.letture).length > 0).sort((a, b) => a.distanza - b.distanza);
+  const fresca = (s) => s.letture.temp != null && ora - s.letture.temp.t <= 100 * 6e4;
+  const simili = schede.filter((s) => fresca(s) && s.dislivello != null && Math.abs(s.dislivello) <= 150 && s.distanza <= 30).map((s) => s.letture.temp.v);
   for (const s of schede) {
     const l = s.letture.temp;
-    if (!l) continue;
-    const altre = temps.filter((_, i, a) => a[i] !== l.v || a.length > 3);
+    if (!l || s.dislivello == null || Math.abs(s.dislivello) > 150) continue;
+    const altre = simili.filter((_, i, a) => a[i] !== l.v || a.length > 3);
     const c = confrontaVicine({ st: "", var: "temp", t: l.t, v: l.v, q: l.q, ...l.motivo ? { motivo: l.motivo } : {} }, altre);
     l.q = c.q;
     if (c.motivo) l.motivo = c.motivo;
   }
-  const buona = (s) => fresca(s) && quoteVicine(s) && s.letture.temp.q === "valida";
-  const raggio = imp.raggi.find((r) => schede.some((s) => s.distanza <= r && buona(s))) ?? null;
+  const previsto = (t) => mediaPesata(...serie.map((s) => [interpola(s, "temp", t), pesoA(s, t)]).filter((x) => x[0] != null).reduce((a, x) => (a[0].push(x[0]), a[1].push(x[1]), a), [[], []]));
+  const p0 = previsto(ora), sposta = /* @__PURE__ */ new Map(), aAdesso = (t) => {
+    let d = sposta.get(t);
+    if (d === void 0) {
+      const p = previsto(t);
+      sposta.set(t, d = p == null || p0 == null ? 0 : p0 - p);
+    }
+    return d;
+  };
+  const valide = schede.filter((s) => fresca(s) && s.dislivello != null && s.letture.temp.q === "valida" && s.distanza <= RAGGI.attuali + 2);
+  const st = q0 == null ? null : stima(valide.map((s) => ({ id: s.stazione.id, v: s.letture.temp.v + aAdesso(s.letture.temp.t), z: s.stazione.quota, d: s.distanza, fiducia: fiduciaRete(s.stazione.rete) })), q0), ok = !!st && st.vicinanza >= VICINANZA_MINIMA;
   for (const s of schede) {
-    const l = s.letture.temp;
-    const ultima = Math.max(0, ...Object.values(s.letture).map((x) => x.t));
-    if (!ultima || ora - ultima > 3 * ORA) {
+    const l = s.letture.temp, ultima = Math.max(0, ...Object.values(s.letture).map((x) => x.t));
+    if (ora - ultima > 3 * ORA) {
       s.stato = "Dato vecchio";
       s.impiego = "esclusa";
-      s.motivo = ultima ? "Ultima lettura troppo vecchia per la stima di oggi." : "Nessuna lettura recente.";
-    } else if (!l) {
-      s.motivo = "Non misura la temperatura dell\u2019aria: utile solo per le grandezze che ha.";
-    } else if (!fresca(s)) {
+      s.motivo = "Ultima lettura troppo vecchia.";
+    } else if (!l) s.motivo = "Non misura la temperatura dell\u2019aria.";
+    else if (!fresca(s)) {
       s.stato = "Dato vecchio";
       s.impiego = "esclusa";
-      s.motivo = "Temperatura non aggiornata da oltre 90 minuti.";
-    } else if (s.dislivello == null) s.motivo = "Quota non nota: mostrata, ma non usata per la stima.";
-    else if (!quoteVicine(s)) {
-      s.stato = "Escluso";
-      s.impiego = "esclusa";
-      s.motivo = `Dislivello di ${Math.round(s.dislivello)} m: con l\u2019inversione notturna in valle pu\xF2 segnare pi\xF9 caldo del campo.`;
-    } else if (l.q !== "valida") {
+      s.motivo = "Temperatura non aggiornata da oltre 100 minuti.";
+    } else if (s.dislivello == null) s.motivo = "Quota non nota: mostrata, ma non usata nella media.";
+    else if (l.q !== "valida") {
       s.stato = "Escluso";
       s.impiego = "esclusa";
       s.motivo = l.motivo ?? "Lettura non affidabile.";
-    } else if (raggio != null && s.distanza <= raggio) {
-      s.impiego = "usata";
-      s.motivo = "Confronto in tempo reale con i modelli per la prossima notte.";
-    } else s.motivo = "Oltre il raggio in uso: solo contesto.";
+    } else if (st) {
+      s.peso = st.pesi.get(s.stazione.id) ?? 0;
+      s.alCampo = st.valori.get(s.stazione.id) ?? null;
+      if (ok) s.impiego = "usata";
+      else s.motivo = "Troppo lontana dal campo per stimarlo da sola.";
+    }
   }
-  const usate = schede.filter((s) => s.impiego === "usata"), dettaglio = [];
-  for (const s of usate) {
-    const l = s.letture.temp, tt = Math.round(l.t / ORA) * ORA, m = mediana(numeri(serie.map((x) => valore(x, "temp", tt))));
-    if (m != null) dettaglio.push({ nome: s.stazione.nome, osservata: l.v, modello: Math.round(m * 10) / 10 });
-  }
-  const sc = mediana(dettaglio.map((d) => d.osservata - d.modello));
-  return { schede, raggio, ritocco: sc == null ? null : { scarto: sc, stazioni: dettaglio.length, t: ora, dettaglio } };
+  if (!st || !ok) return { schede, ritocco: null, campo: null, quota: q0 };
+  const usate = schede.filter((s) => s.impiego === "usata").sort((a, b) => b.peso - a.peso), um = usate.filter((s) => s.letture.ur && s.letture.ur.q !== "scartata" && Math.abs(s.letture.ur.t - s.letture.temp.t) <= ORA / 2);
+  const td2 = um.length ? mediaPesata(um.map((s) => rugiadaDa(s.letture.temp.v, s.letture.ur.v) - 18e-4 * (q0 - s.stazione.quota)), um.map((s) => s.peso)) : null, rug = td2 == null ? null : Math.min(td2, st.v);
+  const campo = { temp: st.v, rugiada: rug, ur: rug == null ? null : Math.round(umiditaDa(st.v, rug)), stazioni: usate.length, gradiente: st.gradiente, t: Math.max(...usate.map((s) => s.letture.temp.t)), vicine: usate.slice(0, 5).map((s) => s.stazione.nome) };
+  const m0 = p0 == null ? null : p0, dettaglio = m0 == null ? [] : usate.slice(0, 5).map((s) => ({ nome: s.stazione.nome, osservata: Math.round(s.alCampo * 10) / 10, modello: Math.round(m0 * 10) / 10 }));
+  return { schede, campo, quota: q0, ritocco: m0 == null ? null : { scarto: st.v - m0, stazioni: usate.length, t: ora, dettaglio } };
 }
-var nomiModelli = (ids) => ids.map((i) => MODELLI[i].nome).join(", ");
+var nomiModelli = (ids) => ids.length > 3 ? `${ids.length} fonti` : ids.map((i) => MODELLI[i].nome).join(", ");
+
+// src/nucleo/terreno.ts
+var avvallato = (f) => f === "conca" || f === "fondovalle";
 
 // src/nucleo/catalogo.ts
 var FONTI = {
@@ -1367,9 +1717,9 @@ function valutaGelo(g, z, n, imp) {
   let margine = coperta ? m.sfavorevoli : n.raggelamento === "favorevoli" ? m.favorevoli : n.raggelamento === "sfavorevoli" ? m.sfavorevoli : m.parziali;
   if (!coperta && z.avvallamento === "si") margine += m.avvallamento;
   r.margine = margine;
-  const T = n.tmin.med, L = n.tminPrudente, S = s.gelo.v, giovane = g.fase === "semenzaio" || g.fase === "trapianto" || g.fase === "fioritura" || g.fase === "germogli";
+  const T2 = n.tmin.med, L = n.tminPrudente, S = s.gelo.v, giovane = g.fase === "semenzaio" || g.fase === "trapianto" || g.fase === "fioritura" || g.fase === "germogli";
   r.rustica = S <= RUSTICA;
-  const vicino = r.rustica ? L <= S || T - margine < S : L <= S + margine;
+  const vicino = r.rustica ? L <= S || T2 - margine < S : L <= S + margine;
   r.discordi = n.tmin.min <= S && n.tmin.max > S;
   const finestra = (limite, prudente) => {
     const o = n.ore.filter((x) => (prudente ? Math.min(x.temp.min, x.temp.med) : x.temp.med) <= limite);
@@ -1382,17 +1732,17 @@ function valutaGelo(g, z, n, imp) {
       r.ore = 1;
     }
   };
-  if (T <= S) {
+  if (T2 <= S) {
     r.livello = "probabile";
     r.gravita = 3;
-    r.profondo = T <= S - 2;
+    r.profondo = T2 <= S - 2;
     finestra(S, false);
   } else if (vicino) {
     r.livello = "possibile";
     r.soloSuperficie = L > S;
-    r.gravita = L <= S || n.raggelamento === "favorevoli" && (z.avvallamento === "si" || giovane || T <= S + 2) ? 2 : 1;
+    r.gravita = L <= S || n.raggelamento === "favorevoli" && (z.avvallamento === "si" || giovane || T2 <= S + 2) ? 2 : 1;
     finestra(S + margine, true);
-  } else if (s.freddo && T <= s.freddo.v) {
+  } else if (s.freddo && T2 <= s.freddo.v) {
     r.livello = "possibile";
     r.tipo = "freddo";
     r.soglia = s.freddo.v;
@@ -1546,13 +1896,29 @@ var fonte = (k) => {
 var maiuscola = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 function calcolaPiano(d) {
   const { ora, imp } = d, L = imp.luogo;
-  const zone = d.zone.filter((z) => !z.eliminato), gruppi = d.gruppi.filter((g) => !g.eliminato && !g.archiviato);
+  const T2 = L.terreno, zone = d.zone.filter((z) => !z.eliminato).map((z) => T2 && z.tipo !== "vasi" && distanzaKm(z.lat, z.lon, T2.lat, T2.lon) < 0.3 ? { ...z, avvallamento: z.avvallamento === "ns" && avvallato(T2.forma) ? "si" : z.avvallamento, giacitura: z.giacitura === "ns" ? T2.forma === "pendio" ? "pendio" : "pianura" : z.giacitura } : z), gruppi = d.gruppi.filter((g) => !g.eliminato && !g.archiviato);
   const eventi = d.eventi.filter((e) => !e.annullato);
-  const seriePer = (lat, lon) => d.serie[chiavePunto(lat, lon)] ?? d.serie["*"] ?? [];
+  const grezze = d.serie["*"] ?? [], q = quadroStazioni(d.stazioni, d.osservazioni, pesate(grezze, d.taratura ?? null, ora), L.lat, L.lon, L.quota, ora);
+  const passate = q.quota == null ? /* @__PURE__ */ new Map() : analisiOraria(d.stazioni, d.osservazioni, L.lat, L.lon, q.quota, ora - (ORE_CONFRONTO + 1) * ORA, ora);
+  const misurata = tara(grezze, passate, ora, q.quota), taratura = misurata.ore < 24 && d.taratura && ora - d.taratura.il < 10 * GIORNO ? d.taratura : misurata;
+  const m0 = attesa(grezze, taratura, q.quota, ora);
+  if (q.campo && q.ritocco && m0 != null) q.ritocco = { ...q.ritocco, scarto: q.campo.temp - m0, dettaglio: q.ritocco.dettaglio.map((x) => ({ ...x, modello: arrotonda(m0, 1) })) };
+  const acquaVicina = pioggiaAlCampo(d.stazioni, d.osservazioni, L.lat, L.lon);
+  const serie = {};
+  for (const [k, s] of Object.entries(d.serie)) {
+    if (k === "*") {
+      serie[k] = prepara2(s, taratura, { quota: q.quota, adesso: q.campo, passate, pioggia: acquaVicina.ore }, ora);
+      continue;
+    }
+    const z = zone.find((x) => chiavePunto(x.lat, x.lon) === k);
+    if (!z) continue;
+    const y = quadroStazioni(d.stazioni, d.osservazioni, s, z.lat, z.lon, z.quota, ora);
+    serie[k] = prepara2(s, taratura, { quota: y.quota, adesso: y.campo, passate: /* @__PURE__ */ new Map(), pioggia: [] }, ora);
+  }
+  const seriePer = (lat, lon) => serie[chiavePunto(lat, lon)] ?? serie["*"] ?? [];
   const serieBase = seriePer(L.lat, L.lon), oggi = dataISO(ora), domani = piuGiorni(oggi, 1);
   const s0 = sole(L.lat, L.lon, oggi), s1 = sole(L.lat, L.lon, domani);
-  const q = quadroStazioni(d.stazioni, d.osservazioni, serieBase, L.lat, L.lon, L.quota, ora, imp);
-  const eta = etaDati(serieBase, ora);
+  const eta2 = etaDati(serieBase, ora);
   const seraOggi = ora < s0.alba + ORA ? piuGiorni(oggi, -1) : oggi;
   const correzione = (zonaId, per) => d.correzioni?.find((c) => c.applicata && c.periodo === per && c.zonaId === zonaId && (c.localeVerificata || imp.correzioneDaStazione)) ?? null;
   const cacheN = /* @__PURE__ */ new Map();
@@ -1606,10 +1972,13 @@ function calcolaPiano(d) {
     const sic = stato === "aperta" && a.momento !== "prossimi" ? sicurezza(a.entro) : void 0;
     azioni.push({ ...a, titolo, dettaglio, stato, ...rimandataA ? { rimandataA } : {}, ...e ? { eventoStato: e.id } : {}, ...sic ? { sicurezza: sic } : {} });
   };
-  const attNotte = (n) => attendibilita(n.nModelli, n.tmin ? n.tmin.max - n.tmin.min : null, n.anticipoOre, eta);
-  const attGiorno = (g) => attendibilita(g.nModelli, g.tmax ? g.tmax.max - g.tmax.min : null, Math.max(0, ((g.oraMax ?? ora) - ora) / ORA), eta);
+  const attNotte = (n) => attendibilita(n.nModelli, n.tmin ? n.tmin.max - n.tmin.min : null, n.anticipoOre, eta2);
+  const attGiorno = (g) => attendibilita(g.nModelli, g.tmax ? g.tmax.max - g.tmax.min : null, Math.max(0, ((g.oraMax ?? ora) - ora) / ORA), eta2);
   const inAzione = (g) => ({ id: g.id, nome: etichetta(g), quantita: g.quantita });
-  const minimeModelli = (n) => Object.entries(n.perModello).map(([m, v]) => ({ voce: `Minima ${MODELLI[m].nome}`, valore: gradi(v), fonte: `${MODELLI[m].ente}, ${emissione(m)}` }));
+  const minimeModelli = (n) => {
+    const w = quote(serieBase, (n.inizio + n.fine) / 2 - (n.inizio + n.fine) / 2 % ORA), v = Object.entries(n.perModello).sort((a, b) => (w.get(b[0]) ?? 0) - (w.get(a[0]) ?? 0));
+    return v.slice(0, v.length > 6 ? 5 : 6).map(([m, x]) => ({ voce: `Minima ${MODELLI[m].nome}`, valore: gradi(x), fonte: `${MODELLI[m].ente}, ${emissione(m)}${v.length > 6 ? `, pesa il ${Math.round((w.get(m) ?? 0) * 100)}%` : ""}` }));
+  };
   const emissione = (m) => {
     const s = serieBase.find((x) => x.modello === m);
     return s?.emissione ? `corsa delle ${hhmm(s.emissione)} del ${dataBreve(s.emissione)}` : s ? `scaricato ${quando(s.scaricata, ora)}` : "orario non noto";
@@ -1619,12 +1988,12 @@ function calcolaPiano(d) {
     return `${maiuscola(etichetta(g))} (${FASI[g.fase].toLowerCase()}${g.contenitore === "vaso" ? ", in vaso" : ""}): ${s.gelo ? `gelo ${gradi(s.gelo.v)}, ${s.gelo.nota}` : "nessuna soglia di gelo"}${sp ? `. Classe RHS ${sp.rhs} (${CLASSI[sp.rhs].map((x) => gradi(x)).join(" / ")})` : ". Specie non in catalogo: consiglio generico"}`;
   };
   const datiNotte = (n) => [
-    { voce: "Minima prevista (aria a 2 m)", valore: n.tmin ? `${gradi(n.tmin.med)}, da ${gradi(n.tmin.min)} a ${gradi(n.tmin.max)}` : "non disponibile", fonte: `mediana e intervallo di ${n.nModelli} modelli` },
+    { voce: "Minima prevista (aria a 2 m)", valore: n.tmin ? `${gradi(n.tmin.med)}, da ${gradi(n.tmin.min)} a ${gradi(n.tmin.max)}` : "non disponibile", fonte: `media pesata di ${n.nModelli} previsioni` },
     ...minimeModelli(n),
     { voce: "Cielo nelle ore pi\xF9 fredde", valore: n.nubi == null ? "non disponibile" : `${Math.round(n.nubi)}% di nubi` },
     { voce: "Vento medio", valore: n.vento == null ? "non disponibile" : `${Math.round(n.vento)} km/h` },
     { voce: "Punto di rugiada", valore: n.rugiada == null ? "non disponibile" : gradi(n.rugiada) },
-    ...q.ritocco && n.sera === seraOggi ? [{ voce: "Stazioni ora rispetto ai modelli", valore: `${q.ritocco.scarto > 0 ? "+" : ""}${arrotonda(q.ritocco.scarto, 1).toString().replace(".", ",").replace("-", "\u2212")} \xB0C`, fonte: `${q.ritocco.stazioni} stazioni MeteoHub: ${elenco(q.ritocco.dettaglio.map((x) => x.nome))}` }] : []
+    ...q.ritocco && n.sera === seraOggi ? [{ voce: "Stazioni ora rispetto ai modelli", valore: `${q.ritocco.scarto > 0 ? "+" : ""}${arrotonda(q.ritocco.scarto, 1).toString().replace(".", ",").replace("-", "\u2212")} \xB0C`, fonte: `media pesata di ${q.ritocco.stazioni} stazioni MeteoHub${q.ritocco.dettaglio.length ? `, soprattutto ${elenco(q.ritocco.dettaglio.slice(0, 3).map((x) => x.nome))}` : ""}` }] : []
   ];
   const TESTO_CIELO = { favorevoli: "cielo sereno e poco vento", parziali: "cielo o vento solo in parte favorevoli al gelo al suolo", sfavorevoli: "nubi o vento", ignote: "cielo e vento non noti" };
   const geloZona = (z, sera) => {
@@ -1808,7 +2177,7 @@ function calcolaPiano(d) {
         riferimento: gz.tmax.med,
         prossimoControllo: sb.tramonto - ORA,
         motivo: `Massima prevista ${gradi(gz.tmax.med)}, tra ${gradi(gz.tmax.min)} e ${gradi(gz.tmax.max)}.${notteCalda ? ` Anche la notte resta calda (${gradi(gz.tmin.med)}).` : ""} Usa una rete ventilata e sollevata: il telo antigelo trattiene calore.`,
-        perche: { regola: "Avviso quando la massima prevista raggiunge la soglia di stress della pianta, con pi\xF9 peso a giorni consecutivi, piante giovani e vasi.", dati: [{ voce: "Massima prevista", valore: `${gradi(gz.tmax.med)}, da ${gradi(gz.tmax.min)} a ${gradi(gz.tmax.max)}`, fonte: `${gz.nModelli} modelli` }, { voce: "Giorni consecutivi sopra soglia", valore: String(seq) }, { voce: "Radiazione massima", valore: gz.radMax == null ? "non disponibile" : `${Math.round(gz.radMax)} W/m\xB2` }], sensibilita: xs.map((x) => `${maiuscola(etichetta(x.g))} (${FASI[x.g.fase].toLowerCase()}): ${gradi(x.s.giorno)}${x.s.notte ? ` di giorno e ${gradi(x.s.notte)} di notte` : ""}. ${x.s.nota}`), fonti: [...new Set(xs.map((x) => x.s.fonte))].map(fonte), cambia: "Nubi, vento fresco o un terreno ben umido riducono lo stress." }
+        perche: { regola: "Avviso quando la massima prevista raggiunge la soglia di stress della pianta, con pi\xF9 peso a giorni consecutivi, piante giovani e vasi.", dati: [{ voce: "Massima prevista", valore: `${gradi(gz.tmax.med)}, da ${gradi(gz.tmax.min)} a ${gradi(gz.tmax.max)}`, fonte: `media pesata di ${gz.nModelli} previsioni` }, { voce: "Giorni consecutivi sopra soglia", valore: String(seq) }, { voce: "Radiazione massima", valore: gz.radMax == null ? "non disponibile" : `${Math.round(gz.radMax)} W/m\xB2` }], sensibilita: xs.map((x) => `${maiuscola(etichetta(x.g))} (${FASI[x.g.fase].toLowerCase()}): ${gradi(x.s.giorno)}${x.s.notte ? ` di giorno e ${gradi(x.s.notte)} di notte` : ""}. ${x.s.nota}`), fonti: [...new Set(xs.map((x) => x.s.fonte))].map(fonte), cambia: "Nubi, vento fresco o un terreno ben umido riducono lo stress." }
       });
     }
     const chiusa = z.copertura === "serra" || z.copertura === "tunnel", recente = eventi.some((e) => e.tipo === "fatto" && e.azioneId?.startsWith(`apri:${z.id}:`) && e.azioneId !== `apri:${z.id}:${bersaglio}` && ora - e.t < 4 * GIORNO);
@@ -1833,8 +2202,7 @@ function calcolaPiano(d) {
       perche: { regola: "Con massima prevista di almeno 25 \xB0C le coperture vanno aperte al mattino. Il valore \xE8 un criterio dell\u2019app.", dati: [{ voce: "Massima prevista", valore: gradi(gz.tmax.med) }], sensibilita: [], fonti: [fonte("rhs_teli"), fonte("app")], cambia: "Con cielo coperto il riscaldamento \xE8 minore." }
     });
   }
-  const raggio1 = imp.raggi[0], piogge = d.osservazioni.filter((o) => o.var === "pioggia" && o.q !== "scartata"), vicinaPiu = q.schede.find((s) => s.distanza <= raggio1 && piogge.some((p) => p.st === s.stazione.id));
-  const vicina = vicinaPiu ? piogge.filter((p) => p.st === vicinaPiu.stazione.id).map((p) => ({ da: p.t - (p.dur ?? 3600) * 1e3, a: p.t, mm: p.v })) : null;
+  const vicina = acquaVicina.ore.length ? acquaVicina.ore.map((p) => ({ da: p.t - ORA, a: p.t, mm: p.mm })) : null;
   const gDom = giornoPer(null, domani), seiCaldo = (g) => (g.tmax?.med ?? -99) >= imp.soglieGenerali.vasoCaldo;
   const mattinaAcqua = ora < s0.alba + 3 * ORA ? oggi : domani, sAcqua = mattinaAcqua === oggi ? s0 : s1, momentoAcqua = mattinaAcqua === oggi ? "oggi" : "domattina";
   const pioggiaFra = (z) => {
@@ -1843,10 +2211,10 @@ function calcolaPiano(d) {
   };
   for (const z of zone) {
     const terra = gruppi.filter((g) => g.zonaId === z.id && g.contenitore === "terra"), vasi = gruppi.filter((g) => g.zonaId === z.id && g.contenitore === "vaso");
-    const serie = seriePer(z.lat, z.lon), locale = d.pioggiaZona?.[z.id] ?? null, sonda = d.terrenoZona?.[z.id], evZ = sonda ? [...eventi, { id: "sonda", t: sonda.t, tipo: "terreno", zonaId: z.id, valore: sonda.valore, aggiornato: sonda.t }] : eventi;
+    const serie2 = seriePer(z.lat, z.lon), locale = d.pioggiaZona?.[z.id] ?? null, sonda = d.terrenoZona?.[z.id], evZ = sonda ? [...eventi, { id: "sonda", t: sonda.t, tipo: "terreno", zonaId: z.id, valore: sonda.valore, aggiornato: sonda.t }] : eventi;
     const daIrrigare = [], daControllare = [], umidi = [];
     for (const g of terra) {
-      const a = bilancio(g, z, evZ, serie, locale, vicina, ora);
+      const a = bilancio(g, z, evZ, serie2, locale, vicina, ora);
       acqua[g.id] = a;
       const let1 = ultimaLettura(g, evZ), irr = ultimaAcqua(g, evZ), base = Math.max(let1 && let1.valore > 0 ? let1.t : 0, irr ?? 0);
       if (let1 && let1.valore > 0 && ora - let1.t < 30 * ORA) {
@@ -1864,15 +2232,15 @@ function calcolaPiano(d) {
         daIrrigare.push({ g, a });
         continue;
       }
-      const cons = base && ora - base < 7 * GIORNO ? et0Fra(serie, base, ora) : null;
+      const cons = base && ora - base < 7 * GIORNO ? et0Fra(serie2, base, ora) : null;
       if (cons == null || cons >= 15) daControllare.push(g);
     }
     const caldo = seiCaldo(giornoPer(z, oggi)) || seiCaldo(gDom), pf = pioggiaFra(z), dettPioggia = pf ? [{ voce: `Scenario di pioggia (${mattinaAcqua === oggi ? "oggi" : "domani"})`, valore: `${mm(pf.med)}, fino a ${mm(pf.max)}${pf.prob != null ? `, probabilit\xE0 ${Math.round(pf.prob)}% (insieme ECMWF)` : ""}`, fonte: "previsione, non entra nel bilancio" }] : [];
     const fontiAcqua = [fonte("fao_kc"), fonte("fao_acqua"), fonte("fao_suoli")], entroM = quartoPrima(sAcqua.alba + 2.5 * ORA);
     if (daIrrigare.length) {
-      const num = daIrrigare.filter((x) => x.a.litri != null), asciutto = daIrrigare.some((x) => x.a.modo !== "numerico"), tot = num.reduce((s, x) => s + x.a.litri, 0), lordi = num.length && num.every((x) => x.a.lordi != null) ? num.reduce((s, x) => s + x.a.lordi, 0) : null, minuti2 = num.length && num.every((x) => x.a.minuti != null) ? num.reduce((s, x) => s + x.a.minuti, 0) : null;
+      const num2 = daIrrigare.filter((x) => x.a.litri != null), asciutto = daIrrigare.some((x) => x.a.modo !== "numerico"), tot = num2.reduce((s, x) => s + x.a.litri, 0), lordi = num2.length && num2.every((x) => x.a.lordi != null) ? num2.reduce((s, x) => s + x.a.lordi, 0) : null, minuti2 = num2.length && num2.every((x) => x.a.minuti != null) ? num2.reduce((s, x) => s + x.a.minuti, 0) : null;
       const maxD = Math.max(0, ...daIrrigare.map((x) => x.a.deficit?.max ?? 0)), aspetta = !!pf && z.riparoPioggia !== "si" && z.copertura !== "serra" && z.copertura !== "tunnel" && pf.med >= maxD && pf.med >= 3 && (pf.prob ?? 0) >= 60;
-      const acquaTesto = num.length === daIrrigare.length && tot > 0 ? `circa ${Math.round(tot)} litri netti${lordi != null ? `, ${Math.round(lordi)} dall\u2019impianto` : ""}${minuti2 != null ? `, ${Math.round(minuti2)} minuti` : ""}` : "bagna lentamente al piede e ricontrolla dopo un\u2019ora";
+      const acquaTesto = num2.length === daIrrigare.length && tot > 0 ? `circa ${Math.round(tot)} litri netti${lordi != null ? `, ${Math.round(lordi)} dall\u2019impianto` : ""}${minuti2 != null ? `, ${Math.round(minuti2)} minuti` : ""}` : "bagna lentamente al piede e ricontrolla dopo un\u2019ora";
       aggiungi({
         id: `acqua:${z.id}:${mattinaAcqua}:${aspetta ? "aspetta" : "irriga"}`,
         tipo: aspetta ? "aspetta_acqua" : "irriga",
@@ -1955,7 +2323,7 @@ function calcolaPiano(d) {
       perche: { regola: "I vasi si regolano sul controllo del substrato, non sul bilancio di campo.", dati: [{ voce: "Ultimo controllo", valore: "asciutto" }], sensibilita: [], fonti: [fonte("rhs_vasi")], cambia: "Dopo \xABHo irrigato\xBB il piano si aggiorna." }
     });
     const incerti = vasi.filter((g) => !secchi.includes(g)).filter((g) => {
-      const l = ultimaLettura(g, evZ), b = Math.max(l && l.valore > 0 ? l.t : 0, ultimaAcqua(g, evZ) ?? 0), c = b ? et0Fra(serie, b, ora) : null;
+      const l = ultimaLettura(g, evZ), b = Math.max(l && l.valore > 0 ? l.t : 0, ultimaAcqua(g, evZ) ?? 0), c = b ? et0Fra(serie2, b, ora) : null;
       return caldo ? ora - b > 20 * ORA : (gDom.et0 ?? 0) >= 2 && (c == null || c >= 6);
     });
     if (incerti.length) aggiungi({
@@ -2007,7 +2375,7 @@ function calcolaPiano(d) {
         riferimento: max,
         prossimoControllo: v[v.length - 1].t + 2 * ORA,
         motivo: `${giovani ? "Ci sono piante giovani. " : ""}${z.riparoVento === "si" ? "La zona \xE8 riparata: la soglia \xE8 pi\xF9 alta. " : ""}Lega i rami lunghi e zavorra i bordi dei teli.`,
-        perche: { regola: `Avviso con raffiche previste oltre ${sg} km/h. \xC8 un criterio generale dell\u2019app (scala Beaufort), non una soglia di specie.`, dati: [{ voce: "Raffica massima", valore: `${Math.round(max)} km/h`, fonte: "modello pi\xF9 ventoso" }, { voce: "Raffica mediana", valore: `${Math.round(Math.max(...v.map((o) => o.raffica ?? 0)))} km/h` }], sensibilita: [...new Set(qui2.map((g) => g.specie ? SPECIE.get(g.specie)?.vento : void 0).filter((x) => !!x))], fonti: [fonte("app")], cambia: "Muri e siepi possono riparare o creare vortici: osserva la tua zona." }
+        perche: { regola: `Avviso con raffiche previste oltre ${sg} km/h. \xC8 un criterio generale dell\u2019app (scala Beaufort), non una soglia di specie.`, dati: [{ voce: "Raffica massima", valore: `${Math.round(max)} km/h`, fonte: "fonti pi\xF9 ventose" }, { voce: "Raffica pi\xF9 probabile", valore: `${Math.round(Math.max(...v.map((o) => o.raffica ?? 0)))} km/h` }], sensibilita: [...new Set(qui2.map((g) => g.specie ? SPECIE.get(g.specie)?.vento : void 0).filter((x) => !!x))], fonti: [fonte("app")], cambia: "Muri e siepi possono riparare o creare vortici: osserva la tua zona." }
       });
     }
     for (const data of [oggi, domani]) {
@@ -2063,7 +2431,7 @@ function calcolaPiano(d) {
     if (c.length && g.tmax) out.push({ tipo: "caldo", livello: c.some((y) => g.tmax.med >= y.s.giorno) ? "probabile" : "possibile", gravita: g.tmax.med >= 35 ? 2 : 1, testo: `Caldo, massima ${gradi(g.tmax.med)}: ${elenco(c.map((y) => conArticolo(y.x)))}`, intervento: "Ombra ventilata e controllo del terreno al mattino" });
     if (qui2.length && (g.rafficaMax ?? 0) >= imp.soglieGenerali.raffica) out.push({ tipo: "vento", livello: (g.raffica ?? 0) >= imp.soglieGenerali.raffica ? "probabile" : "possibile", gravita: 2, testo: `Raffiche fino a ${Math.round(g.rafficaMax)} km/h`, intervento: "Fissa teli, tutori e vasi" });
     if (g.pioggia && g.pioggia.max >= imp.soglieGenerali.pioggia24) out.push({ tipo: "pioggia", livello: g.pioggia.med >= imp.soglieGenerali.pioggia24 ? "probabile" : "possibile", gravita: 1, testo: `Pioggia abbondante, fino a ${mm(g.pioggia.max)}`, intervento: "Libera gli scoli e sospendi l\u2019irrigazione" });
-    if (g.temporali.length) out.push({ tipo: "temporale", livello: g.temporali.length > 1 ? "probabile" : "possibile", gravita: 2, testo: `Temporali secondo ${nomiModelli(g.temporali)}${g.grandine.length ? ", con possibile grandine" : ""}`, intervento: "Sistema prima, poi resta al chiuso" });
+    if (g.temporali.length) out.push({ tipo: "temporale", livello: g.codice === "temporale" ? "probabile" : "possibile", gravita: 2, testo: `Temporali secondo ${nomiModelli(g.temporali)}${g.grandine.length ? ", con possibile grandine" : ""}`, intervento: "Sistema prima, poi resta al chiuso" });
     if ((g.neve ?? 0) >= 1) out.push({ tipo: "neve", livello: "possibile", gravita: 1, testo: `Possibile neve, ${Math.round(g.neve)} cm`, intervento: "Controlla coperture e rami" });
     return out;
   }
@@ -2092,19 +2460,23 @@ function calcolaPiano(d) {
     });
   }
   const modelli = serieBase.map((s) => MODELLI[s.modello].nome), usate = q.schede.filter((s) => s.impiego === "usata").length, nBase = nottePer(null, seraOggi);
-  const livello = !serieBase.length || !nBase.tmin ? "insufficiente" : eta > 18 ? "vecchia" : modelli.length < 3 || !usate ? "parziale" : "buona";
-  const testoQ = livello === "insufficiente" ? "Dati insufficienti" : livello === "vecchia" ? `Dati vecchi di ${Math.round(eta)} ore` : `${modelli.length} modell${modelli.length === 1 ? "o" : "i"}, ${usate ? `${usate} stazion${usate === 1 ? "e" : "i"}` : "nessuna stazione"}`;
-  const rischioIgnoto = livello === "insufficiente" || valutati > 0 && ignoti === valutati || (eta ?? 99) > 36;
+  const livello = !serieBase.length || !nBase.tmin ? "insufficiente" : eta2 > 18 ? "vecchia" : modelli.length < 3 || !usate ? "parziale" : "buona";
+  const testoQ = livello === "insufficiente" ? "Dati insufficienti" : livello === "vecchia" ? `Dati vecchi di ${Math.round(eta2)} ore` : `${modelli.length} prevision${modelli.length === 1 ? "e" : "i"}, ${usate ? `${usate} stazion${usate === 1 ? "e" : "i"}` : "nessuna stazione"}`;
+  const rischioIgnoto = livello === "insufficiente" || valutati > 0 && ignoti === valutati || (eta2 ?? 99) > 36;
   if (rischioIgnoto) avvisi.push({ tipo: "dati", testo: "Rischio non valutabile: mancano previsioni aggiornate. Non considerare la notte tranquilla, controlla il bollettino ufficiale e proteggi le piante pi\xF9 delicate se il cielo \xE8 sereno." });
-  else if (livello === "vecchia") avvisi.push({ tipo: "dati", testo: `Le previsioni hanno ${Math.round(eta)} ore: valgono come indicazione, da confermare appena torna la connessione.` });
-  if (!usate && livello !== "insufficiente") avvisi.push({ tipo: "dati", testo: "Nessuna stazione aggiornata: le stime vengono solo dai modelli." });
+  else if (livello === "vecchia") avvisi.push({ tipo: "dati", testo: `Le previsioni hanno ${Math.round(eta2)} ore: valgono come indicazione, da confermare appena torna la connessione.` });
+  if (!usate && livello !== "insufficiente") avvisi.push({ tipo: "dati", testo: "Nessuna stazione aggiornata: le stime vengono solo dalle previsioni." });
   const ordine = { sera: 0, oggi: 0, domattina: 1, prossimi: 2 };
   const aperte = (a) => a.stato === "aperta" ? 0 : a.stato === "rimandata" ? 1 : 2;
   azioni.sort((a, b) => aperte(a) - aperte(b) || ordine[a.momento] - ordine[b.momento] || a.entro - b.entro || b.gravita - a.gravita);
   const lim = Math.max(s0.tramonto, ora + 2 * ORA), i0 = azioni.findIndex((a) => a.stato === "aperta" && a.momento !== "prossimi" && a.momento !== "domattina" && a.entro <= lim && a.gravita === Math.max(...azioni.filter((x) => x.stato === "aperta" && x.momento !== "prossimi" && x.momento !== "domattina" && x.entro <= lim).map((x) => x.gravita)));
   if (i0 > 0) azioni.unshift(...azioni.splice(i0, 1));
-  return { calcolato: ora, alba: s0.alba, tramonto: s0.tramonto, albaDomani: s1.alba, qualita: { livello, testo: testoQ, etaOre: eta, modelli, stazioniUsate: usate }, azioni, notti, giorni, avvisi, schede: q.schede, ritocco: q.ritocco, acqua, rischioIgnoto };
+  return { calcolato: ora, alba: s0.alba, tramonto: s0.tramonto, albaDomani: s1.alba, qualita: { livello, testo: testoQ, etaOre: eta2, modelli, stazioniUsate: usate }, azioni, notti, giorni, avvisi, schede: q.schede, ritocco: q.ritocco, campo: q.campo, quota: q.quota, taratura, serie, pioggia: acquaVicina.ore, pluviometri: acquaVicina.stazioni, acqua, rischioIgnoto };
 }
+var pesate = (s, t, ora) => t ? s.map((x) => {
+  const v = t.voci[x.modello];
+  return v ? { ...x, pesi: { breve: v.breve, lungo: v.lungo, ora } } : x;
+}) : s;
 var ORD = ["", "primo", "secondo", "terzo", "quarto", "quinto", "sesto", "settimo", "ottavo"];
 var ordinale = (n) => ORD[n] ?? `${n}\xB0`;
 
@@ -2186,7 +2558,7 @@ function emissioni(serie, lat, lon, punto, ora, giorni = 3) {
     const data = piuGiorni(oggi, i), s = sole(lat, lon, data), da = periodo === "notte" ? s.tramonto : s.alba, a = periodo === "notte" ? sole(lat, lon, piuGiorni(data, 1)).alba + ORA : s.tramonto;
     if (da <= ora) continue;
     const modelli = {};
-    const v = [];
+    const v = [], w = [];
     for (const x of serie) {
       const o = [];
       for (let t = Math.ceil(da / ORA) * ORA; t <= a; t += ORA) o.push(valore(x, "temp", t));
@@ -2195,10 +2567,11 @@ function emissioni(serie, lat, lon, punto, ora, giorni = 3) {
       const e = periodo === "notte" ? Math.min(...b) : Math.max(...b);
       modelli[x.modello] = e;
       v.push(e);
+      w.push(pesoA(x, (da + a) / 2));
     }
     if (!v.length) continue;
     const em = numeri(serie.map((x) => x.emissione));
-    out.push({ chiave: `${punto}|${data}|${periodo}|${i}`, punto, data, periodo, anticipoG: i, emissione: em.length ? Math.max(...em) : null, registrata: ora, valida: da, mediana: arrotonda(mediana(v)), min: Math.min(...v), max: Math.max(...v), modelli });
+    out.push({ chiave: `${punto}|${data}|${periodo}|${i}`, punto, data, periodo, anticipoG: i, emissione: em.length ? Math.max(...em) : null, registrata: ora, valida: da, mediana: arrotonda(serie.some((x) => x.pesi) ? mediaPesata(v, w) : mediana(v)), min: Math.min(...v), max: Math.max(...v), modelli });
   }
   return out;
 }
@@ -2303,8 +2676,10 @@ function punti(imp, zone) {
   for (const z of zone) if (!z.eliminato && distanzaKm(z.lat, z.lon, L.lat, L.lon) > 3 && !p.some((x) => x.chiave === chiavePunto(z.lat, z.lon)) && p.length < 3) p.push({ chiave: chiavePunto(z.lat, z.lon), lat: a(z.lat), lon: a(z.lon), quota: z.quota });
   return p;
 }
-async function json(am2, u, ms = 2e4) {
-  const r = await am2.fetch(u, { headers: { accept: "application/json", "user-agent": "OrtoMeteo (uso personale)" }, signal: AbortSignal.timeout(ms) });
+var CHI = "OrtoMeteo/1.3 (uso personale; https://github.com/francescoandreoli95/ortometeo)";
+async function json(am2, u, ms = 2e4, testate) {
+  const r = await am2.fetch(u, { headers: { accept: "application/json", "user-agent": CHI }, signal: AbortSignal.timeout(ms) });
+  testate?.(r.headers);
   const t = await r.text();
   if (!r.ok) {
     let m = "";
@@ -2321,25 +2696,36 @@ function accorcia(s, ora) {
   for (const k of Object.keys(s.var)) v[k] = s.var[k].slice(da, a);
   return { ...s, t0: s.t0 + da * ORA, n: a - da, var: v };
 }
+var salvaSerie = (db2, punto, s) => db2.esegui(`INSERT INTO serie (punto, modello, emissione, scaricata, json) VALUES (?, ?, ?, ?, ?) ON CONFLICT (punto, modello) DO UPDATE SET emissione = excluded.emissione, scaricata = excluded.scaricata, json = excluded.json`, punto, s.modello, s.emissione, s.scaricata, JSON.stringify(s));
 async function lavoroModello(am2, p, m, ora) {
   const o = am2.origini?.meteo ?? ORIGINE_METEO, vecchia = await am2.db.una(`SELECT emissione, scaricata FROM serie WHERE punto = ? AND modello = ?`, p.chiave, m);
+  if (m === "met_norway") {
+    let scade = ora + ORA;
+    const s2 = accorcia(leggiNorvegia(await json(am2, urlNorvegia(p.lat, p.lon, p.quota, am2.origini?.norvegia), 2e4, (h) => {
+      const x = Date.parse(h.get("expires") ?? "");
+      if (x > scade) scade = x;
+    }), ora, p.quota), ora);
+    await salvaSerie(am2.db, p.chiave, s2);
+    await sporca(am2.db);
+    return Math.min(scade + 6e4, ora + 3 * ORA);
+  }
   const giorni = Math.min(6, MODELLI[m].giorni);
   let em = null;
   try {
-    em = leggiEmissione(await json(am2, urlMeta(m, o), 1e4));
+    em = leggiEmissione(await json(am2, urlMeta(m, o), 1e4), ora);
   } catch {
   }
   if (vecchia && em != null && vecchia.emissione === em && ora - vecchia.scaricata < 10 * ORA) return ora + ORA;
   if (vecchia && em == null && ora - vecchia.scaricata < 3 * ORA) return ora + ORA;
   if (!await conta(am2.db, ora, "open-meteo", peso(variabili(m).length, giorni + 7), TETTO_METEO)) throw new Error("Limite giornaliero prudenziale raggiunto: riprendo domani");
-  const s = accorcia(leggiPrevisione(await json(am2, urlPrevisione(m, p.lat, p.lon, p.quota, 7, o, giorni)), m, ora, em), ora);
-  await am2.db.esegui(`INSERT INTO serie (punto, modello, emissione, scaricata, json) VALUES (?, ?, ?, ?, ?) ON CONFLICT (punto, modello) DO UPDATE SET emissione = excluded.emissione, scaricata = excluded.scaricata, json = excluded.json`, p.chiave, m, em, ora, JSON.stringify(s));
+  const s = accorcia(leggiPrevisione(await json(am2, urlPrevisione(m, p.lat, p.lon, p.quota, 7, o, giorni, 1)), m, ora, em), ora);
+  await salvaSerie(am2.db, p.chiave, s);
   await sporca(am2.db);
   return ora + ORA;
 }
 async function lavoroOsservazioni(am2, f, imp, ora) {
   const p = punti(imp, [])[0], u = await am2.db.una(`SELECT MAX(o.t) AS t FROM osservazioni o WHERE o.var = ?`, f === "pioggia" ? "pioggia" : "temp");
-  const da = Math.floor(Math.max(ora - (f === "pioggia" ? 48 : 6) * ORA, (u?.t ?? 0) - ORA) / ORA) * ORA, r = leggiOsservazioni(await json(am2, urlOsservazioni(f, da, ora, p.lat, p.lon, imp.raggi[0] + 6, am2.origini?.meteohub ?? ORIGINE_METEOHUB)));
+  const da = Math.floor(Math.max(ora - (f === "pioggia" ? 48 : 6) * ORA, (u?.t ?? 0) - ORA) / ORA) * ORA, r = leggiOsservazioni(await json(am2, urlOsservazioni(f, da, ora, p.lat, p.lon, f === "pioggia" ? RAGGI.pioggia : RAGGI.servizio, am2.origini?.meteohub ?? ORIGINE_METEOHUB)));
   await molte(am2.db, "stazioni", ["id", "json", "visto"], r.stazioni.map((s) => [s.id, JSON.stringify(s), ora]), `ON CONFLICT (id) DO UPDATE SET visto = excluded.visto`);
   await molte(am2.db, "osservazioni", ["st", "var", "t", "v", "dur", "q", "motivo"], r.osservazioni.filter((o) => f === "pioggia" || o.t % (30 * 6e4) === 0 || o.t > ora - 40 * 6e4).map((o) => [o.st, o.var, o.t, o.v, o.dur ?? null, o.q, o.motivo ?? null]), `ON CONFLICT (st, var, t) DO UPDATE SET v = excluded.v, dur = excluded.dur, q = excluded.q WHERE excluded.dur IS NULL OR osservazioni.dur IS NULL OR excluded.dur >= osservazioni.dur`);
   if (r.osservazioni.length) await sporca(am2.db);
@@ -2350,12 +2736,13 @@ async function datiPiano(am2, ora) {
   const { db: db2 } = am2, imp = await impostazioni(db2), zone = await righe(db2, "zona"), gruppi = await righe(db2, "gruppo"), sensori = (await righe(db2, "sensore")).filter((s) => !s.eliminato);
   const eventi = (await db2.tutte(`SELECT json FROM righe WHERE tipo = 'evento' AND aggiornato > ?`, ora - 20 * GIORNO)).map((r) => JSON.parse(r.json)), correzioni = await righe(db2, "correzione");
   const serie = {};
-  for (const r of await db2.tutte(`SELECT punto, json FROM serie`)) (serie[r.punto] ??= []).push(JSON.parse(r.json));
+  for (const r of await db2.tutte(`SELECT punto, modello, json FROM serie WHERE scaricata > ?`, ora - 4 * GIORNO)) if (ID_SERVIZIO.includes(r.modello)) (serie[r.punto] ??= []).push(JSON.parse(r.json));
   const stazioni = (await db2.tutte(`SELECT json FROM stazioni WHERE visto > ?`, ora - 2 * GIORNO)).map((r) => JSON.parse(r.json));
   const oss = await db2.tutte(`SELECT st, var, t, v, dur, q, motivo FROM osservazioni WHERE t > ? AND (var = 'pioggia' OR t > ?)`, ora - 5 * GIORNO, ora - 8 * ORA);
   const mis = {};
   for (const m of await db2.tutte(`SELECT sensore, t, v FROM misure WHERE t > ? ORDER BY t`, ora - 14 * GIORNO)) (mis[m.sensore] ??= []).push({ t: m.t, v: m.v });
-  return { ora, imp, zone, gruppi, eventi, serie, stazioni, osservazioni: oss, correzioni, ...condizioniSensori(sensori, mis, ora) };
+  const taratura = (await righe(db2, "taratura"))[0] ?? null;
+  return { ora, imp, zone, gruppi, eventi, serie, stazioni, osservazioni: oss, correzioni, taratura, ...condizioniSensori(sensori, mis, ora) };
 }
 var INTERROTTO = "Interrotto prima della fine";
 async function lavoroPiano(am2, ora, orizzonte) {
@@ -2443,7 +2830,7 @@ async function passo(am2) {
   if (!nz?.n) return "in attesa: nessun giardino sincronizzato";
   const imp = await impostazioni(db2), zone = await righe(db2, "zona");
   const nomi = [];
-  for (const p of punti(imp, zone)) for (const m of ID_MODELLI) nomi.push(`modello|${p.chiave}|${m}`);
+  for (const p of punti(imp, zone)) for (const m of ID_SERVIZIO) nomi.push(`modello|${p.chiave}|${m}`);
   nomi.push("osservazioni|termo", "osservazioni|pioggia", "archivio");
   const stato = new Map((await db2.tutte(`SELECT * FROM lavori`)).map((l) => [l.nome, l]));
   const sporco = await meta(db2, "da_ricalcolare") === "1", lp = stato.get("piano"), haSerie = await db2.una(`SELECT 1 AS x FROM serie LIMIT 1`);
@@ -2468,7 +2855,7 @@ async function passo(am2) {
 }
 
 // src/server/app.ts
-var VERSIONE = "1.2.2";
+var VERSIONE = "1.3.0";
 var CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type, x-consenso", "access-control-allow-methods": "GET, POST, DELETE, OPTIONS", "access-control-max-age": "86400" };
 var risposta = (d, stato = 200) => new Response(JSON.stringify(d), { status: stato, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...CORS } });
 var Errore = class extends Error {
@@ -2500,7 +2887,7 @@ async function dispositivo(db2, r, ora) {
   if (ora - d.visto > ORA) await db2.esegui(`UPDATE dispositivi SET visto = ? WHERE id = ?`, ora, d.id);
   return d;
 }
-var TIPI = /* @__PURE__ */ new Set(["zona", "gruppo", "evento", "sensore", "correzione", "impostazioni"]);
+var TIPI = /* @__PURE__ */ new Set(["zona", "gruppo", "evento", "sensore", "correzione", "taratura", "impostazioni"]);
 var PRIVATI = ["note", "foto", "esposizione", "testo", "varieta"];
 async function gestisci(req, am2) {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });

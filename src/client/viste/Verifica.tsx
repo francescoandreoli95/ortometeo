@@ -3,7 +3,7 @@ import clima from '../../../dati/clima.json';
 import type { Clima as TClima } from '../../nucleo/clima.ts';
 import { decade, giornoAnno, nomeDecade } from '../../nucleo/clima.ts';
 import type { IdModello } from '../../nucleo/tipi.ts';
-import { ID_MODELLI, leggiCorsePrecedenti, MODELLI, urlCorsePrecedenti } from '../../nucleo/fonti/openmeteo.ts';
+import { leggiCorsePrecedenti, MODELLI, urlCorsePrecedenti } from '../../nucleo/fonti/openmeteo.ts';
 import { leggiTemperature, urlGiornalieri } from '../../nucleo/fonti/umbria.ts';
 import { accoppia, comeCorrezione, estremiGiornalieri, valutaCorrezione, type Esito } from '../../nucleo/verifica.ts';
 import { gradi } from '../../nucleo/piano.ts';
@@ -16,6 +16,8 @@ import { Icona, Menu, Nota, Scelta } from '../ui.tsx';
 
 const C = clima as TClima, v2 = (n: number) => n.toFixed(1).replace('.', ',').replace('-', '−'), data = (d: string) => d.split('-').reverse().join('/');
 const STAZ = C.temperatura.filter((t) => (t.quota ?? 0) < 400);
+/** Cinque modelli bastano per la prova: con tutti le richieste sarebbero troppe. */
+const PROVATI: IdModello[] = ['italia_meteo_arpae_icon_2i', 'meteofrance_arome_france', 'dwd_icon_eu', 'ecmwf_ifs', 'ncep_gfs_global'];
 type Riga = { chi: string; e: Esito };
 export function Verifica() {
   useStato(); const [st, ss] = useState(STAZ[0]!.sensore), [per, sp] = useState<'notte' | 'giorno'>('notte'), [an, sa] = useState<'1' | '2' | '3'>('1'), [r, sr] = useState<Riga[] | null>(null), [stato, set] = useState(''), z = STAZ.find((x) => x.sensore === st)!, corr = S.correzioni;
@@ -24,7 +26,7 @@ export function Verifica() {
     try {
       const o = leggiTemperature(await prendi(urlGiornalieri('tempAnno', st), 30000)).giorni.map((g) => ({ data: g.data, v: per === 'notte' ? g.min : g.max })), righe: Riga[] = [], insieme = new Map<string, number[]>();
       const giorni = Math.min(360, Math.ceil((adesso() - Date.parse(o[o.length - 1]!.data)) / 864e5) + 92);
-      for (const m of ID_MODELLI) { set(`Leggo le corse passate di ${MODELLI[m].nome}…`); try { const c = leggiCorsePrecedenti(await prendi(urlCorsePrecedenti(m as IdModello, z.lat, z.lon, z.quota, giorni), 30000), m), e = estremiGiornalieri(c.t0, c.giorni[+an as 1], per === 'notte' ? 'min' : 'max'), x = valutaCorrezione(accoppia(e, o), S.imp.minConfronti, 0, per); if (x) righe.push({ chi: MODELLI[m].nome, e: x }); for (const [d, v] of e) (insieme.get(d) ?? insieme.set(d, []).get(d)!).push(v); } catch { /* modello senza archivio per questo anticipo */ } }
+      for (const m of PROVATI) { set(`Leggo le corse passate di ${MODELLI[m].nome}…`); try { const c = leggiCorsePrecedenti(await prendi(urlCorsePrecedenti(m as IdModello, z.lat, z.lon, z.quota, giorni), 30000), m), e = estremiGiornalieri(c.t0, c.giorni[+an as 1], per === 'notte' ? 'min' : 'max'), x = valutaCorrezione(accoppia(e, o), S.imp.minConfronti, 0, per); if (x) righe.push({ chi: MODELLI[m].nome, e: x }); for (const [d, v] of e) (insieme.get(d) ?? insieme.set(d, []).get(d)!).push(v); } catch { /* modello senza archivio per questo anticipo */ } }
       const med = valutaCorrezione(accoppia(new Map([...insieme].filter(([, a]) => a.length >= 2).map(([d, a]) => [d, mediana(a)!])), o), S.imp.minConfronti, 0, per); if (med) { righe.unshift({ chi: 'Mediana', e: med }); for (const zona of S.zone.filter((x) => !x.eliminato)) await salvaCorrezione(comeCorrezione(med, zona.id, per, `Stazione di ${z.nome}`, false, S.imp.correzioneDaStazione)); }
       if (!righe.length) throw new Error('nessuna corsa archiviata per questo periodo'); sr(righe); set('');
     } catch (e) { set(`Verifica non riuscita: ${(e as Error).message}`); }

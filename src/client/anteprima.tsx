@@ -3,17 +3,18 @@ import type { Zona } from '../nucleo/tipi.ts';
 import { usaMemoria } from './db.ts';
 import { spostaOrologio } from './orologio.ts';
 import { ricalcola, S, useStato } from './stato.ts';
-import { gruppo, quattro, vario, zona, type Scenario } from '../../test/aiuto.ts';
+import { gruppo, STAZIONI, tante, vario, zona, type Scenario } from '../../test/aiuto.ts';
 import { daData, ORA } from '../nucleo/tempo.ts';
 import { serieFinta } from '../../test/aiuto.ts';
 
 type Caso = { nome: string; ora: number; dati: () => void }; const Z = (p: Partial<Zona>) => zona({ superficie: null, ...p });
 const zone = () => [Z({ id: 'orto', nome: 'Orto', avvallamento: 'si', tnt: 'leggero', reteOmbra: 'si', suolo: 'franco' }), Z({ id: 'giardino', nome: 'Giardino', tipo: 'giardino' }), Z({ id: 'vasi', nome: 'Vasi del patio', tipo: 'vasi', ricovero: 'si' })];
-const stazioni = [{ id: 'a', nome: 'Bevagna', rete: 'dpcn-umbria', lat: 42.94403, lon: 12.63867, quota: 205 }, { id: 'b', nome: 'Bastia Umbra', rete: 'dpcn-umbria', lat: 43.06102, lon: 12.54195, quota: 197 }, { id: 'c', nome: 'La Bolsella', rete: 'dpcn-umbria', lat: 43.04444, lon: 12.65833, quota: 696 }];
+const stazioni = STAZIONI.map(([nome, lat, lon, quota, rete], i) => ({ id: `s${i}`, nome, rete, lat, lon, quota }));
 function metti(ora: number, sc: Scenario | Scenario[], gruppi: any[], eventi: any[] = [], conDati = true) {
-  const s = conDati ? quattro(ora, sc) : []; const t = s[1] ? s[1].var.temp![Math.round((ora - s[1].t0) / ORA)]! : 0;
-  Object.assign(S, { zone: zone(), gruppi, eventi, sensori: [], misure: [], emesse: [], correzioni: [], serie: conDati ? { '*': s } : {}, stazioni: conDati ? stazioni : [], osservazioni: conDati ? [...[['a', -0.4], ['b', 0.3], ['c', 2.5]].map(([st, d]) => ({ st, var: 'temp', t: ora - 10 * 60000, v: Math.round((t + (d as number)) * 10) / 10, q: 'valida' })), ...Array.from({ length: 72 }, (_, i) => ({ st: 'a', var: 'pioggia', t: Math.floor(ora / ORA) * ORA - i * ORA, v: 0, dur: 3600, q: 'valida' }))] : [], esiti: [], meteoIl: conDati ? ora - 12 * 60000 : ora - 50 * ORA, avviato: true, pronto: true, anteprima: true });
-  S.imp.luogo.confermato = true; S.imp.luogo.quota = 195;
+  const s = conDati ? tante(ora, sc) : [], rif = s.find((x) => x.modello === 'meteofrance_arome_france'), tt = (t: number) => { const i = Math.floor((t - rif!.t0) / ORA), f = (t - rif!.t0) / ORA - i, T = rif!.var.temp!; return T[i]! * (1 - f) + T[i + 1]! * f; }, inv = [0.2, -0.3, 0.4, -0.2, 0.1, 0.5, -0.4, 0.3, 0.6, -0.1];
+  const letture = (ore: number[], v: 'temp' | 'ur') => stazioni.flatMap((x, k) => ore.map((h) => ({ st: x.id, var: v, t: h, v: v === 'ur' ? 78 - k : Math.round((tt(h) - 0.0065 * (x.quota - 192) + inv[k]!) * 10) / 10, q: 'valida' }))), H0 = Math.floor(ora / ORA) * ORA;
+  Object.assign(S, { zone: zone(), gruppi, eventi, sensori: [], misure: [], emesse: [], correzioni: [], serie: conDati ? { '*': s } : {}, stazioni: conDati ? stazioni : [], osservazioni: conDati ? [...letture([ora - 10 * 60000, ...Array.from({ length: 71 }, (_, i) => H0 - i * ORA)], 'temp'), ...letture([ora - 10 * 60000], 'ur'), ...['s0', 's1', 's2', 's5'].flatMap((st) => Array.from({ length: 170 }, (_, i) => ({ st, var: 'pioggia', t: H0 - i * ORA, v: 0, dur: 3600, q: 'valida' })))] : [], esiti: [], meteoIl: conDati ? ora - 12 * 60000 : ora - 50 * ORA, avviato: true, pronto: true, anteprima: true });
+  S.imp.luogo.confermato = true; S.imp.luogo.quota = 192; S.imp.luogo.terreno = { lat: S.imp.luogo.lat, lon: S.imp.luogo.lon, il: ora, quota: 192, fonte: 'TINITALY', quotaModello: 191.7, forma: 'pianura', pendenza: 0.3, esposizione: null, rel300: -0.2, rel1000: -1.1, gps: { quota: 195, errore: 6, usato: true, scarto: 3 } };
 }
 const inverno = () => [gruppo({ id: 'ger', specie: 'geranio', quantita: 3, zonaId: 'vasi', contenitore: 'vaso', vasoSpostabile: 'si', fase: 'riposo' }), gruppo({ id: 'lim', specie: 'limone', quantita: 1, zonaId: 'vasi', contenitore: 'vaso', vasoSpostabile: 'no', fase: 'frutti' }), gruppo({ id: 'lat', specie: 'lattuga', quantita: 20, fase: 'crescita' }), gruppo({ id: 'cav', specie: 'cavolo', quantita: 8 }), gruppo({ id: 'agl', specie: 'aglio', quantita: 30, fase: 'crescita' }), gruppo({ id: 'oli', specie: 'olivo', quantita: 2, zonaId: 'giardino' }), gruppo({ id: 'ros', specie: 'rosa', quantita: 4, zonaId: 'giardino', fase: 'riposo' })];
 const freddo = (o: number) => { const v = vario(o, 'sssnrvpsscrpns'); return [{ min: (g: number) => (g < 3 ? -2.6 : 2), max: 9, vento: 3, ...v }, { min: (g: number) => (g < 3 ? -1.4 : 3), max: (g: number) => (g > 3 && g < 6 ? 8 : 10), vento: 4, ...v }, { min: (g: number) => (g < 3 ? -0.6 : 3), max: 10, vento: 4, ...v }, { min: (g: number) => (g < 3 ? 0.4 : 4), max: 11, vento: 5, ...v }]; };

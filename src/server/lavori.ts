@@ -1,8 +1,10 @@
 // Lavori programmati. Ogni chiamata fa un solo passo pesante: così resta nei limiti di calcolo del piano gratuito.
-import type { Correzione, Evento, Gruppo, IdModello, Impostazioni, Osservazione, Sensore, SerieModello, Stazione, Variabile, Zona } from '../nucleo/tipi.ts';
+import type { Correzione, Evento, Gruppo, IdModello, Impostazioni, Osservazione, Sensore, SerieModello, Stazione, Taratura, Variabile, Zona } from '../nucleo/tipi.ts';
 import { IMPOSTAZIONI } from '../nucleo/tipi.ts';
-import { ID_MODELLI, leggiEmissione, leggiPrevisione, MODELLI, ORIGINE_METEO, peso, urlMeta, urlPrevisione, variabili } from '../nucleo/fonti/openmeteo.ts';
+import { ID_SERVIZIO, leggiEmissione, leggiPrevisione, MODELLI, ORIGINE_METEO, peso, urlMeta, urlPrevisione, variabili } from '../nucleo/fonti/openmeteo.ts';
 import { leggiOsservazioni, ORIGINE_METEOHUB, urlOsservazioni, type Famiglia } from '../nucleo/fonti/meteohub.ts';
+import { leggiNorvegia, urlNorvegia } from '../nucleo/fonti/altre.ts';
+import { RAGGI } from '../nucleo/analisi.ts';
 import { calcolaPiano, chiavePunto } from '../nucleo/piano.ts';
 import { decidi, riduci, type Inviata, type PianoBreve } from '../nucleo/notifiche.ts';
 import { emissioni } from '../nucleo/verifica.ts';
@@ -15,7 +17,7 @@ import { generaVapid, invia, type ChiaviVapid } from './push.ts';
 
 export interface Ambiente {
   db: DB; codice: string | undefined; adesso(): number; fetch: typeof fetch;
-  origini?: { meteo?: string; meteohub?: string; push?: string; plantnet?: string };
+  origini?: { meteo?: string; norvegia?: string; meteohub?: string; push?: string; plantnet?: string };
 }
 export const TETTO_METEO = 800; // chiamate equivalenti al giorno: meno di un decimo della quota gratuita
 
@@ -36,9 +38,11 @@ export function punti(imp: Impostazioni, zone: Zona[]): Punto[] {
   for (const z of zone) if (!z.eliminato && distanzaKm(z.lat, z.lon, L.lat, L.lon) > 3 && !p.some((x) => x.chiave === chiavePunto(z.lat, z.lon)) && p.length < 3) p.push({ chiave: chiavePunto(z.lat, z.lon), lat: a(z.lat), lon: a(z.lon), quota: z.quota });
   return p;
 }
-async function json(am: Ambiente, u: string, ms = 20000): Promise<any> {
-  const r = await am.fetch(u, { headers: { accept: 'application/json', 'user-agent': 'OrtoMeteo (uso personale)' }, signal: AbortSignal.timeout(ms) });
-  const t = await r.text(); if (!r.ok) { let m = ''; try { m = JSON.parse(t).reason ?? ''; } catch { /* testo libero */ } throw new Error(`${new URL(u).hostname}: risposta ${r.status}${m ? ` (${m})` : ''}`); }
+/** MET Norway chiede di farsi riconoscere con nome e indirizzo del progetto. */
+const CHI = 'OrtoMeteo/1.3 (uso personale; https://github.com/francescoandreoli95/ortometeo)';
+async function json(am: Ambiente, u: string, ms = 20000, testate?: (h: Headers) => void): Promise<any> {
+  const r = await am.fetch(u, { headers: { accept: 'application/json', 'user-agent': CHI }, signal: AbortSignal.timeout(ms) });
+  testate?.(r.headers); const t = await r.text(); if (!r.ok) { let m = ''; try { m = JSON.parse(t).reason ?? ''; } catch { /* testo libero */ } throw new Error(`${new URL(u).hostname}: risposta ${r.status}${m ? ` (${m})` : ''}`); }
   return JSON.parse(t);
 }
 /** Conserva solo le ore che servono al servizio: sei giorni avanti, più lo storico breve per il bilancio idrico. */
@@ -48,20 +52,25 @@ function accorcia(s: SerieModello, ora: number): SerieModello {
   return { ...s, t0: s.t0 + da * ORA, n: a - da, var: v };
 }
 
+const salvaSerie = (db: DB, punto: string, s: SerieModello) => db.esegui(`INSERT INTO serie (punto, modello, emissione, scaricata, json) VALUES (?, ?, ?, ?, ?) ON CONFLICT (punto, modello) DO UPDATE SET emissione = excluded.emissione, scaricata = excluded.scaricata, json = excluded.json`, punto, s.modello, s.emissione, s.scaricata, JSON.stringify(s));
 async function lavoroModello(am: Ambiente, p: Punto, m: IdModello, ora: number): Promise<number> {
   const o = am.origini?.meteo ?? ORIGINE_METEO, vecchia = await am.db.una<{ emissione: number | null; scaricata: number }>(`SELECT emissione, scaricata FROM serie WHERE punto = ? AND modello = ?`, p.chiave, m);
+  if (m === 'met_norway') {
+    let scade = ora + ORA; const s = accorcia(leggiNorvegia(await json(am, urlNorvegia(p.lat, p.lon, p.quota, am.origini?.norvegia), 20000, (h) => { const x = Date.parse(h.get('expires') ?? ''); if (x > scade) scade = x; }), ora, p.quota), ora);
+    await salvaSerie(am.db, p.chiave, s); await sporca(am.db); return Math.min(scade + 60000, ora + 3 * ORA);
+  }
   const giorni = Math.min(6, MODELLI[m].giorni); // al servizio bastano pochi giorni: meno dati, meno calcolo
-  let em: number | null = null; try { em = leggiEmissione(await json(am, urlMeta(m, o), 10000)); } catch { /* senza orario di emissione si usa quello di scaricamento */ }
+  let em: number | null = null; try { em = leggiEmissione(await json(am, urlMeta(m, o), 10000), ora); } catch { /* senza orario di emissione si usa quello di scaricamento */ }
   if (vecchia && em != null && vecchia.emissione === em && ora - vecchia.scaricata < 10 * ORA) return ora + ORA;
   if (vecchia && em == null && ora - vecchia.scaricata < 3 * ORA) return ora + ORA;
   if (!(await conta(am.db, ora, 'open-meteo', peso(variabili(m).length, giorni + 7), TETTO_METEO))) throw new Error('Limite giornaliero prudenziale raggiunto: riprendo domani');
-  const s = accorcia(leggiPrevisione(await json(am, urlPrevisione(m, p.lat, p.lon, p.quota, 7, o, giorni)), m, ora, em), ora);
-  await am.db.esegui(`INSERT INTO serie (punto, modello, emissione, scaricata, json) VALUES (?, ?, ?, ?, ?) ON CONFLICT (punto, modello) DO UPDATE SET emissione = excluded.emissione, scaricata = excluded.scaricata, json = excluded.json`, p.chiave, m, em, ora, JSON.stringify(s));
+  const s = accorcia(leggiPrevisione(await json(am, urlPrevisione(m, p.lat, p.lon, p.quota, 7, o, giorni, 1)), m, ora, em), ora);
+  await salvaSerie(am.db, p.chiave, s);
   await sporca(am.db); return ora + ORA;
 }
 async function lavoroOsservazioni(am: Ambiente, f: Famiglia, imp: Impostazioni, ora: number): Promise<number> {
   const p = punti(imp, [])[0]!, u = await am.db.una<{ t: number }>(`SELECT MAX(o.t) AS t FROM osservazioni o WHERE o.var = ?`, f === 'pioggia' ? 'pioggia' : 'temp');
-  const da = Math.floor(Math.max(ora - (f === 'pioggia' ? 48 : 6) * ORA, (u?.t ?? 0) - ORA) / ORA) * ORA, r = leggiOsservazioni(await json(am, urlOsservazioni(f, da, ora, p.lat, p.lon, imp.raggi[0] + 6, am.origini?.meteohub ?? ORIGINE_METEOHUB)));
+  const da = Math.floor(Math.max(ora - (f === 'pioggia' ? 48 : 6) * ORA, (u?.t ?? 0) - ORA) / ORA) * ORA, r = leggiOsservazioni(await json(am, urlOsservazioni(f, da, ora, p.lat, p.lon, f === 'pioggia' ? RAGGI.pioggia : RAGGI.servizio, am.origini?.meteohub ?? ORIGINE_METEOHUB)));
   await molte(am.db, 'stazioni', ['id', 'json', 'visto'], r.stazioni.map((s) => [s.id, JSON.stringify(s), ora]), `ON CONFLICT (id) DO UPDATE SET visto = excluded.visto`);
   await molte(am.db, 'osservazioni', ['st', 'var', 't', 'v', 'dur', 'q', 'motivo'], r.osservazioni.filter((o) => f === 'pioggia' || o.t % (30 * 60000) === 0 || o.t > ora - 40 * 60000).map((o) => [o.st, o.var, o.t, o.v, o.dur ?? null, o.q, o.motivo ?? null]), `ON CONFLICT (st, var, t) DO UPDATE SET v = excluded.v, dur = excluded.dur, q = excluded.q WHERE excluded.dur IS NULL OR osservazioni.dur IS NULL OR excluded.dur >= osservazioni.dur`);
   if (r.osservazioni.length) await sporca(am.db);
@@ -72,11 +81,12 @@ export const sporca = (db: DB) => scriviMeta(db, 'da_ricalcolare', '1');
 export async function datiPiano(am: Ambiente, ora: number) {
   const { db } = am, imp = await impostazioni(db), zone = await righe<Zona>(db, 'zona'), gruppi = await righe<Gruppo>(db, 'gruppo'), sensori = (await righe<Sensore>(db, 'sensore')).filter((s) => !s.eliminato);
   const eventi = (await db.tutte<{ json: string }>(`SELECT json FROM righe WHERE tipo = 'evento' AND aggiornato > ?`, ora - 20 * GIORNO)).map((r) => JSON.parse(r.json) as Evento), correzioni = await righe<Correzione>(db, 'correzione');
-  const serie: Record<string, SerieModello[]> = {}; for (const r of await db.tutte<{ punto: string; json: string }>(`SELECT punto, json FROM serie`)) (serie[r.punto] ??= []).push(JSON.parse(r.json));
+  const serie: Record<string, SerieModello[]> = {}; for (const r of await db.tutte<{ punto: string; modello: IdModello; json: string }>(`SELECT punto, modello, json FROM serie WHERE scaricata > ?`, ora - 4 * GIORNO)) if (ID_SERVIZIO.includes(r.modello)) (serie[r.punto] ??= []).push(JSON.parse(r.json));
   const stazioni = (await db.tutte<{ json: string }>(`SELECT json FROM stazioni WHERE visto > ?`, ora - 2 * GIORNO)).map((r) => JSON.parse(r.json) as Stazione);
   const oss = await db.tutte<any>(`SELECT st, var, t, v, dur, q, motivo FROM osservazioni WHERE t > ? AND (var = 'pioggia' OR t > ?)`, ora - 5 * GIORNO, ora - 8 * ORA) as Osservazione[];
   const mis: Record<string, { t: number; v: number }[]> = {}; for (const m of await db.tutte<{ sensore: string; t: number; v: number }>(`SELECT sensore, t, v FROM misure WHERE t > ? ORDER BY t`, ora - 14 * GIORNO)) (mis[m.sensore] ??= []).push({ t: m.t, v: m.v });
-  return { ora, imp, zone, gruppi, eventi, serie, stazioni, osservazioni: oss, correzioni, ...condizioniSensori(sensori, mis, ora) };
+  const taratura = (await righe<Taratura>(db, 'taratura'))[0] ?? null;
+  return { ora, imp, zone, gruppi, eventi, serie, stazioni, osservazioni: oss, correzioni, taratura, ...condizioniSensori(sensori, mis, ora) };
 }
 const INTERROTTO = 'Interrotto prima della fine';
 async function lavoroPiano(am: Ambiente, ora: number, orizzonte: number): Promise<number> {
@@ -145,7 +155,7 @@ export async function passo(am: Ambiente): Promise<string> {
   await scriviMeta(db, 'ultimo_battito', String(ora));
   if (!nz?.n) return 'in attesa: nessun giardino sincronizzato';
   const imp = await impostazioni(db), zone = await righe<Zona>(db, 'zona');
-  const nomi: string[] = []; for (const p of punti(imp, zone)) for (const m of ID_MODELLI) nomi.push(`modello|${p.chiave}|${m}`); nomi.push('osservazioni|termo', 'osservazioni|pioggia', 'archivio');
+  const nomi: string[] = []; for (const p of punti(imp, zone)) for (const m of ID_SERVIZIO) nomi.push(`modello|${p.chiave}|${m}`); nomi.push('osservazioni|termo', 'osservazioni|pioggia', 'archivio');
   const stato = new Map((await db.tutte<any>(`SELECT * FROM lavori`)).map((l) => [l.nome as string, l]));
   const sporco = (await meta(db, 'da_ricalcolare')) === '1', lp = stato.get('piano'), haSerie = await db.una(`SELECT 1 AS x FROM serie LIMIT 1`);
   const dovuti = nomi.filter((n) => (stato.get(n)?.prossimo ?? 0) <= ora).sort((a, b) => (stato.get(a)?.finito ?? 0) - (stato.get(b)?.finito ?? 0));

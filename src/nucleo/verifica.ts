@@ -2,6 +2,8 @@
 import type { Correzione, SerieModello } from './tipi.ts';
 import { valore } from './fonti/openmeteo.ts';
 import { dataISO, GIORNO, ORA, piuGiorni } from './tempo.ts';
+import { mediaPesata } from './analisi.ts';
+import { pesoA } from './pesatura.ts';
 import { sole } from './sole.ts';
 import { arrotonda, mediana, media, numeri } from './statistica.ts';
 
@@ -45,15 +47,15 @@ export function emissioni(serie: SerieModello[], lat: number, lon: number, punto
   for (let i = 0; i <= giorni; i++) for (const periodo of ['notte', 'giorno'] as const) {
     const data = piuGiorni(oggi, i), s = sole(lat, lon, data), da = periodo === 'notte' ? s.tramonto : s.alba, a = periodo === 'notte' ? sole(lat, lon, piuGiorni(data, 1)).alba + ORA : s.tramonto;
     if (da <= ora) continue; // si archivia solo prima che l'evento cominci
-    const modelli: Record<string, number> = {}; const v: number[] = [];
+    const modelli: Record<string, number> = {}; const v: number[] = [], w: number[] = [];
     for (const x of serie) {
       const o: (number | null)[] = []; for (let t = Math.ceil(da / ORA) * ORA; t <= a; t += ORA) o.push(valore(x, 'temp', t));
       const b = numeri(o); if (b.length < o.length) continue;
-      const e = periodo === 'notte' ? Math.min(...b) : Math.max(...b); modelli[x.modello] = e; v.push(e);
+      const e = periodo === 'notte' ? Math.min(...b) : Math.max(...b); modelli[x.modello] = e; v.push(e); w.push(pesoA(x, (da + a) / 2));
     }
     if (!v.length) continue;
     const em = numeri(serie.map((x) => x.emissione));
-    out.push({ chiave: `${punto}|${data}|${periodo}|${i}`, punto, data, periodo, anticipoG: i, emissione: em.length ? Math.max(...em) : null, registrata: ora, valida: da, mediana: arrotonda(mediana(v)!), min: Math.min(...v), max: Math.max(...v), modelli });
+    out.push({ chiave: `${punto}|${data}|${periodo}|${i}`, punto, data, periodo, anticipoG: i, emissione: em.length ? Math.max(...em) : null, registrata: ora, valida: da, mediana: arrotonda(serie.some((x) => x.pesi) ? mediaPesata(v, w)! : mediana(v)!), min: Math.min(...v), max: Math.max(...v), modelli });
   }
   return out;
 }

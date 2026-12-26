@@ -81,6 +81,9 @@ a{color:var(--tinta);text-underline-offset:.2em}
 .fatti{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;padding:.55rem 1rem;position:relative}
 .fatti dt{font-size:.8125rem;color:var(--tenue)}.fatti dd{font-weight:600;line-height:1.25}.fatti small{display:block;font-size:.8125rem;color:var(--tenue);line-height:1.25}
 .misura{width:100%;padding:.3rem 1rem;font-size:.9rem}
+.campo-ora{display:flex;align-items:center;gap:1rem}.campo-ora>div{flex:1}.campo-ora .valore{font-size:1.75rem;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
+.quota{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}.quota .tag{white-space:normal;max-width:6rem;justify-content:flex-end}
+.lista>li>.altro{width:100%;min-height:46px;border:0;background:none;color:var(--tinta);font-weight:500}
 
 /* Cose da fare, come promemoria: il cerchio segna fatto, la riga apre i dettagli */
 .lista-az{--rientro:3.35rem}
@@ -106,7 +109,7 @@ a{color:var(--tinta);text-underline-offset:.2em}
 .nota>div{flex:1}.nota b{display:block}.stacco{margin-top:.55rem}
 .riga-l{display:flex;align-items:center;gap:.75rem;width:calc(100% + 2rem);margin:0 -1rem;min-height:48px;padding:.45rem 1rem;border:0;background:none;color:inherit;text-align:left;text-decoration:none;position:relative}
 .lista>.riga-l{width:100%;margin:0}.riga-l>.ico:first-child{color:var(--tinta)}
-.riga-l>div{flex:1}.riga-l .destra{color:var(--tenue);text-align:right}.riga-l b{font-weight:500}.carta>.riga-l+.riga-l,.lista>.riga-l+.riga-l{--rientro:3.1rem}
+.riga-l>div{flex:1}.riga-l .destra{color:var(--tenue);text-align:right}.riga-l b{font-weight:500}.carta>.riga-l+.riga-l,.lista>.riga-l+.riga-l{--rientro:3.1rem}.lista.piena>.riga-l+.riga-l{--rientro:1rem}
 
 .segmenti{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--velo);border-radius:10px;padding:2px;margin:.15rem 0 .8rem}
 .segmenti button{border:0;border-radius:8px;background:none;min-height:44px;padding:.2rem .5rem;font-size:.9375rem;font-weight:500;line-height:1.2}

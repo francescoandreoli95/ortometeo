@@ -7,7 +7,7 @@ import { coppieDaSonda, comeCorrezione, emissioni, valutaCorrezione, type Emessa
 import { GIORNO, ORA } from '../nucleo/tempo.ts';
 import { adesso } from './orologio.ts';
 import { leggi, scrivi, soloMemoria, togli, tutti, type Deposito } from './db.ts';
-import { aggiornaModelli, aggiornaOsservazioni, prendi, punti, type EsitoFonte } from './rete.ts';
+import { aggiornaModelli, aggiornaOsservazioni, misuraTerreno, prendi, punti, type EsitoFonte } from './rete.ts';
 
 export interface Misura { k: string; sensore: string; t: number; v: number; origine: 'manuale' | 'csv' | 'servizio' }
 export interface StatoServizio { app: string; versione: string; configurato: boolean; dispositivo?: string; dispositivoId?: string; vapid?: string | null; battito?: number | null; ia?: { chiave: boolean; attiva: boolean }; lavori?: any[]; consumi?: any[]; iscrizioni?: number; dispositivi?: any[]; chiavi?: any[]; notifiche?: any[] }
@@ -90,21 +90,26 @@ let inCorso: Promise<void> | null = null, tentativo = 0;
 export function aggiornaMeteo(forza = false): Promise<void> {
   if (S.anteprima) return Promise.resolve(); if (inCorso) return inCorso; const ora = adesso();
   if (!forza && Math.abs(ora - tentativo) < 5 * 60000) return Promise.resolve();
-  if (!forza && S.meteoIl && ora - S.meteoIl < 20 * 60000 && Object.keys(S.serie).length) return Promise.resolve();
+  if (!forza && S.meteoIl && ora - S.meteoIl < 20 * 60000 && Object.keys(S.serie).length && S.imp.luogo.terreno) return Promise.resolve();
   tentativo = ora; S.caricaMeteo = true; avvisa();
   return (inCorso = (async () => {
     try {
-      const pp = punti(S.imp, S.zone), [m, o] = await Promise.all([aggiornaModelli(pp, S.serie, ora, false), aggiornaOsservazioni(pp[0]!, S.imp.raggi[0], S, ora)]);
+      const pp = punti(S.imp, S.zone), [m, o] = await Promise.all([aggiornaModelli(pp, S.serie, ora, false), aggiornaOsservazioni(pp[0]!, S, ora), aggiornaTerreno(ora)]);
       S.serie = m.serie; S.stazioni = o.stazioni; S.osservazioni = o.osservazioni; const nuovi = [...m.esiti, ...o.esiti], nomi = new Set(nuovi.map((e) => e.fonte)); S.esiti = [...nuovi, ...S.esiti.filter((e) => !nomi.has(e.fonte))].sort((a, b) => a.fonte.localeCompare(b.fonte));
       if (m.esiti.some((e) => e.ok) || (!m.esiti.length && m.serie['*']?.length)) S.meteoIl = ora; // «Aggiornato» vale per le previsioni, non per le sole stazioni
       await Promise.all([scrivi('kv', S.serie, 'serie'), scrivi('kv', { stazioni: S.stazioni, osservazioni: S.osservazioni }, 'osservazioni'), scrivi('kv', S.esiti, 'esiti'), scrivi('kv', S.meteoIl, 'meteoIl')]);
-      await archivia(ora);
+      ricalcola(); await archivia(ora);
     } finally { S.caricaMeteo = false; inCorso = null; ricalcola(); }
   })());
 }
+/** Quota e forma del terreno: una volta sola per ogni posizione. Vale anche per chi aveva già l'app: riparte dalle coordinate salvate. */
+async function aggiornaTerreno(ora: number): Promise<void> {
+  const L = S.imp.luogo, T = L.terreno; if (T && T.lat === L.lat && T.lon === L.lon && T.fonte === 'TINITALY') return; if (T && T.lat === L.lat && T.lon === L.lon && ora - T.il < 3 * GIORNO) return;
+  try { const t = await misuraTerreno(L, ora), n = S.imp.luogo; if (n.lat !== L.lat || n.lon !== L.lon) return; await salvaImp({ luogo: { ...n, quota: t.quota, terreno: t } }); const z = S.zone.filter((x) => !x.eliminato && x.lat === L.lat && x.lon === L.lon && x.quota !== t.quota).map((x) => ({ ...x, quota: t.quota })); if (z.length) await salva('zona', z); } catch { /* si riprova al prossimo aggiornamento: intanto vale la quota già nota */ }
+}
 /** Conserva la previsione com'era quando è stata emessa: servirà per misurarne l'errore. */
 async function archivia(ora: number) {
-  const s = S.serie['*']; if (!s?.length) return; const c = new Set(S.emesse.map((e) => e.chiave)), n = emissioni(s, S.imp.luogo.lat, S.imp.luogo.lon, '*', ora).filter((e) => !c.has(e.chiave));
+  const s = S.piano?.serie['*']; if (!s?.length) return; const c = new Set(S.emesse.map((e) => e.chiave)), n = emissioni(s, S.imp.luogo.lat, S.imp.luogo.lon, '*', ora).filter((e) => !c.has(e.chiave));
   if (n.length) { S.emesse.push(...n); await scrivi('emesse', n); }
 }
 export function verificaSonde() {
@@ -126,7 +131,9 @@ export async function sincronizza(): Promise<void> {
   try {
     const da = S.sincronizzato ?? 0, ora = adesso(), righe: any[] = [], metti = (tipo: string, a: { id: string; aggiornato: number }[]) => { for (const r of a) if (r.aggiornato >= da - 60000) righe.push({ tipo, id: r.id, aggiornato: r.aggiornato, dati: spoglia(r) }); };
     metti('zona', S.zone); metti('gruppo', S.gruppi); metti('sensore', S.sensori); metti('evento', S.eventi.filter((e) => e.t > ora - 60 * GIORNO)); metti('correzione', S.correzioni.map((c) => ({ ...c, id: c.k })));
-    if (S.impAggiornate >= da - 60000 || !da) { const { servizio: _s, ...i } = S.imp; righe.push({ tipo: 'impostazioni', id: 'uniche', aggiornato: S.impAggiornate || 1, dati: { ...i, luogo: spoglia(i.luogo) } }); }
+    // I pesi delle previsioni si misurano qui, con tre giorni di letture: il servizio li riceve già pronti.
+    const tar = S.piano?.taratura; if (tar && tar.ore >= 24) righe.push({ tipo: 'taratura', id: 'unica', aggiornato: ora, dati: tar });
+    if (S.impAggiornate >= da - 60000 || !da) { const { servizio: _s, ...i } = S.imp; righe.push({ tipo: 'impostazioni', id: 'uniche', aggiornato: S.impAggiornate || 1, dati: { ...i, luogo: { ...spoglia(i.luogo), ...(i.luogo.terreno ? { terreno: spoglia(i.luogo.terreno) } : {}) } } }); }
     const r = await api('POST', '/api/sincronizza', { da: (await leggi<number>('kv', 'ricevutoFino')) ?? 0, righe });
     for (const x of r.righe) {
       if (x.tipo === 'impostazioni') { if (x.aggiornato > S.impAggiornate) { S.imp = { ...S.imp, ...x.dati, luogo: S.imp.luogo.confermato ? S.imp.luogo : { ...S.imp.luogo, ...x.dati.luogo }, servizio: S.imp.servizio }; S.impAggiornate = x.aggiornato; await scrivi('kv', S.imp, 'imp'); await scrivi('kv', S.impAggiornate, 'impAggiornate'); } continue; }

@@ -1,4 +1,6 @@
-export type IdModello = 'italia_meteo_arpae_icon_2i' | 'ecmwf_ifs' | 'dwd_icon_eu' | 'ncep_gfs_global';
+import type { Terreno } from './terreno.ts';
+/** Modelli da Open-Meteo, più due previsioni già elaborate: quella norvegese (yr.no) e quella del servizio tedesco per l'aeroporto di Perugia. */
+export type IdModello = 'italia_meteo_arpae_icon_2i' | 'ecmwf_ifs' | 'dwd_icon_eu' | 'meteofrance_arome_france' | 'meteofrance_arpege_europe' | 'meteoswiss_icon_ch1' | 'meteoswiss_icon_ch2' | 'knmi_harmonie_arome_europe' | 'dmi_harmonie_arome_europe' | 'dwd_icon_global' | 'ukmo_global_deterministic_10km' | 'cmc_gem_gdps' | 'ncep_gfs_global' | 'jma_gsm' | 'cma_grapes_global' | 'met_norway' | 'dwd_mosmix';
 export type Variabile = 'temp' | 'ur' | 'rugiada' | 'pioggia' | 'neve' | 'nubi' | 'vento' | 'raffica' | 'rad' | 'et0' | 'tsuolo' | 'usuolo' | 'prob' | 'codice';
 
 /** Una corsa di un modello numerico su un punto. Passo orario, ore UTC. Valore assente = null, mai zero. */
@@ -10,7 +12,15 @@ export interface SerieModello {
   t0: number;
   n: number;
   var: Partial<Record<Variabile, (number | null)[]>>;
+  /** Quando la fonte dice che ne pubblicherà una nuova. */
+  scade?: number;
+  /** Nome del punto, se la previsione non è per il campo ma per una località vicina. */
+  punto?: string;
+  /** Quanto conta nella media: `breve` nelle prime 24 ore da `ora`, poi scivola verso `lungo` in quattro giorni. Assente = tutti uguali. */
+  pesi?: { breve: number; lungo: number; ora: number };
 }
+/** Quanto conta ogni previsione e quanto ha sbagliato di recente nel punto del campo. */
+export interface Taratura { il: number; ore: number; voci: Partial<Record<IdModello, { breve: number; lungo: number; errore: number | null; ore: number }>> }
 
 export type SiNo = 'si' | 'no' | 'ns';
 export type Suolo = 'ns' | 'sabbioso' | 'franco_sabbioso' | 'franco' | 'franco_limoso' | 'limoso' | 'franco_argilloso' | 'argilloso';
@@ -71,9 +81,8 @@ export interface Sensore {
 
 export interface Impostazioni {
   nomeApp: string;
-  luogo: { nome: string; lat: number; lon: number; quota: number | null; precisione: number | null; confermato: boolean };
+  luogo: { nome: string; lat: number; lon: number; quota: number | null; precisione: number | null; confermato: boolean; terreno?: Terreno | null };
   approssima: boolean;
-  raggi: [number, number, number];
   minConfronti: number;
   correzioneDaStazione: boolean;
   margini: { favorevoli: number; parziali: number; sfavorevoli: number; avvallamento: number };
@@ -86,7 +95,6 @@ export const IMPOSTAZIONI: Impostazioni = {
   nomeApp: 'OrtoMeteo Cannara',
   luogo: { nome: 'Cannara (PG)', lat: 42.9945, lon: 12.5822, quota: null, precisione: null, confermato: false },
   approssima: true,
-  raggi: [10, 25, 50],
   minConfronti: 30,
   correzioneDaStazione: false,
   margini: { favorevoli: 4, parziali: 2, sfavorevoli: 1, avvallamento: 1 },
