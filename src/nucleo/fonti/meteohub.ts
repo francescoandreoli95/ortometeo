@@ -24,6 +24,8 @@ export function finestre(da: number, a: number): [number, number][] {
 /** Un'ora di pioggia letta a metà non deve sostituire la stessa ora già completa. */
 export const piuCompleta = (vecchia: Osservazione | undefined, nuova: Osservazione): Osservazione => (vecchia && nuova.var === 'pioggia' && (vecchia.dur ?? 0) > (nuova.dur ?? 0) ? vecchia : nuova);
 
+/** Quote delle stazioni attorno a Cannara, lette dalle schede MeteoHub il 26/12/2026: nelle risposte dal vivo spesso mancano. */
+const QUOTE: Record<string, number> = { Bevagna: 205, 'Bastia Umbra': 197, 'La Bolsella': 696, Foligno: 222, Armenzano: 725, Petrignano: 210, 'Ponte Nuovo di Torg.': 182, Bastardo: 325, Pianello: 249, 'La Bruna': 247 };
 const CODICI: Record<string, { var: GrandezzaOss; conv: (v: number) => number; lev: string }> = {
   B12101: { var: 'temp', conv: (v) => Math.round((v - 273.15) * 10) / 10, lev: '103,2000,0,0' },
   B13003: { var: 'ur', conv: (v) => v, lev: '103,2000,0,0' },
@@ -40,7 +42,7 @@ export function leggiOsservazioni(j: any): { stazioni: Stazione[]; osservazioni:
     const s = d?.stat; if (!s || typeof s.lat !== 'number' || typeof s.lon !== 'number') continue;
     const det = (k: string) => (s.details ?? []).find((x: any) => x.var === k)?.val;
     const id = `${s.net}:${s.lat},${s.lon}`;
-    stazioni.push({ id, nome: String(det('B01019') ?? s.ident ?? 'Senza nome'), rete: String(s.net), lat: s.lat, lon: s.lon, quota: typeof det('B07030') === 'number' ? det('B07030') : null });
+    const nome = String(det('B01019') ?? s.ident ?? 'Senza nome'); stazioni.push({ id, nome, rete: String(s.net), lat: s.lat, lon: s.lon, quota: typeof det('B07030') === 'number' ? det('B07030') : s.net === 'dpcn-umbria' ? (QUOTE[nome] ?? null) : null });
     let pioggia: { passo: number; val: any[] } | null = null;
     for (const p of d.prod ?? []) {
       if (p.var === 'B13011') {

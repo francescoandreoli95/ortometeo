@@ -86,16 +86,17 @@ export async function aggiungiMisure(m: { sensore: string; t: number; v: number 
 }
 
 // ——— Meteo ———
-let inCorso: Promise<void> | null = null;
+let inCorso: Promise<void> | null = null, tentativo = 0;
 export function aggiornaMeteo(forza = false): Promise<void> {
   if (S.anteprima) return Promise.resolve(); if (inCorso) return inCorso; const ora = adesso();
+  if (!forza && Math.abs(ora - tentativo) < 5 * 60000) return Promise.resolve();
   if (!forza && S.meteoIl && ora - S.meteoIl < 20 * 60000 && Object.keys(S.serie).length) return Promise.resolve();
-  S.caricaMeteo = true; avvisa();
+  tentativo = ora; S.caricaMeteo = true; avvisa();
   return (inCorso = (async () => {
     try {
       const pp = punti(S.imp, S.zone), [m, o] = await Promise.all([aggiornaModelli(pp, S.serie, ora, false), aggiornaOsservazioni(pp[0]!, S.imp.raggi[0], S, ora)]);
       S.serie = m.serie; S.stazioni = o.stazioni; S.osservazioni = o.osservazioni; const nuovi = [...m.esiti, ...o.esiti], nomi = new Set(nuovi.map((e) => e.fonte)); S.esiti = [...nuovi, ...S.esiti.filter((e) => !nomi.has(e.fonte))].sort((a, b) => a.fonte.localeCompare(b.fonte));
-      if (nuovi.some((e) => e.ok) || !m.esiti.length) S.meteoIl = ora;
+      if (m.esiti.some((e) => e.ok) || (!m.esiti.length && m.serie['*']?.length)) S.meteoIl = ora; // «Aggiornato» vale per le previsioni, non per le sole stazioni
       await Promise.all([scrivi('kv', S.serie, 'serie'), scrivi('kv', { stazioni: S.stazioni, osservazioni: S.osservazioni }, 'osservazioni'), scrivi('kv', S.esiti, 'esiti'), scrivi('kv', S.meteoIl, 'meteoIl')]);
       await archivia(ora);
     } finally { S.caricaMeteo = false; inCorso = null; ricalcola(); }

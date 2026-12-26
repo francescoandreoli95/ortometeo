@@ -6,9 +6,11 @@ import { distanzaKm } from '../nucleo/sole.ts';
 import { dataISO, GIORNO, ORA } from '../nucleo/tempo.ts';
 import { leggi, scrivi } from './db.ts';
 
+/** I limiti di Open-Meteo valgono per indirizzo di rete, che può essere condiviso con altri. */
+export const inItaliano = (m: string) => (/daily.*limit exceeded/i.test(m) ? 'Quota gratuita di oggi esaurita per questa rete, che può essere condivisa con altri. Prova con un’altra connessione o domani' : /(hourly|minutely).*limit exceeded/i.test(m) ? 'Troppe richieste da questa rete: riprova fra poco' : m);
 export async function prendi(u: string, ms = 20000, o: RequestInit = {}): Promise<any> {
   let r: Response; try { r = await fetch(u, { ...o, signal: AbortSignal.timeout(ms) }); } catch (e) { throw new Error((e as Error).name === 'TimeoutError' ? 'Nessuna risposta in tempo' : 'Connessione non riuscita'); }
-  if (!r.ok) { let m = ''; try { const j = await r.json(); m = typeof j === 'string' ? j : (j.errore ?? j.reason ?? ''); } catch { /* senza dettagli */ } throw Object.assign(new Error(m || `Risposta ${r.status}`), { stato: r.status }); }
+  if (!r.ok) { let m = ''; try { const j = await r.json(); m = typeof j === 'string' ? j : (j.errore ?? j.reason ?? ''); } catch { /* senza dettagli */ } throw Object.assign(new Error(inItaliano(m) || `Risposta ${r.status}`), { stato: r.status }); }
   return r.json();
 }
 const TETTO = 400;
@@ -47,7 +49,7 @@ export async function aggiornaOsservazioni(p: PuntoMeteo, raggio: number, prima:
       let letture = 0; const nomi = new Set<string>();
       for (const [x, y] of finestre(da, ora)) {
         const r = leggiOsservazioni(await prendi(urlOsservazioni(f, x, y, p.lat, p.lon, km), 25000)); letture += r.osservazioni.length;
-        for (const s of r.stazioni) { const q = QUOTE[s.nome]; nomi.add(s.id); st.set(s.id, { ...s, quota: s.quota ?? st.get(s.id)?.quota ?? q ?? null }); } for (const o of r.osservazioni) { const k = `${o.st}|${o.var}|${o.t}`; os.set(k, piuCompleta(os.get(k), o)); }
+        for (const s of r.stazioni) { nomi.add(s.id); st.set(s.id, { ...s, quota: s.quota ?? st.get(s.id)?.quota ?? null }); } for (const o of r.osservazioni) { const k = `${o.st}|${o.var}|${o.t}`; os.set(k, piuCompleta(os.get(k), o)); }
       }
       esiti.push({ fonte: `MeteoHub, ${nome}`, ok: letture > 0, t: ora, messaggio: letture ? `${nomi.size} stazioni entro ${km} km` : 'Nessuna lettura recente in zona' });
     } catch (e) { esiti.push({ fonte: `MeteoHub, ${nome}`, ok: false, t: ora, messaggio: (e as Error).message }); }
@@ -55,6 +57,4 @@ export async function aggiornaOsservazioni(p: PuntoMeteo, raggio: number, prima:
   const osservazioni = [...os.values()].filter((o) => ora - o.t < (o.var === 'pioggia' ? 14 * GIORNO : 12 * ORA)), vive = new Set(osservazioni.map((o) => o.st));
   return { stazioni: [...st.values()].filter((s) => vive.has(s.id)), osservazioni, esiti };
 }
-/** Quote pubblicate da MeteoHub nelle schede delle stazioni, lette il 26/12/2026. Evitano una richiesta per stazione. */
-const QUOTE: Record<string, number> = { Bevagna: 205, 'Bastia Umbra': 197, 'La Bolsella': 696, Foligno: 222, Armenzano: 725, Petrignano: 210, 'Ponte Nuovo di Torg.': 182, Bastardo: 325, Pianello: 249, 'La Bruna': 247 };
 export async function quotaPunto(lat: number, lon: number): Promise<number | null> { try { const j = await prendi(urlQuota([{ lat, lon }]), 9000), q = j?.elevation?.[0]; return typeof q === 'number' ? Math.round(q) : null; } catch { return null; } }

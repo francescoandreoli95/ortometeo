@@ -152,7 +152,8 @@ export interface Ritocco { scarto: number; stazioni: number; t: number; dettagli
 export function quadroStazioni(stazioni: Stazione[], oss: Osservazione[], serie: SerieModello[], lat: number, lon: number, quota: number | null, ora: number, imp: Impostazioni): { schede: SchedaStazione[]; ritocco: Ritocco | null; raggio: number | null } {
   const perStaz = new Map<string, Map<string, Osservazione[]>>();
   for (const o of oss) { let m = perStaz.get(o.st); if (!m) perStaz.set(o.st, (m = new Map())); const a = m.get(o.var); if (a) a.push(o); else m.set(o.var, [o]); }
-  const q0 = quota ?? serie.find((s) => s.quota != null)?.quota ?? null;
+  // Cannara è a 195 m (Open-Meteo, 26/12/2026): serve quando la quota del punto non è ancora arrivata.
+  const q0 = quota ?? serie.find((s) => s.quota != null)?.quota ?? (distanzaKm(lat, lon, 42.9945, 12.5822) < 3 ? 195 : null);
   const schede: SchedaStazione[] = stazioni.map((s) => {
     const letture: SchedaStazione['letture'] = {};
     for (const [v, a] of perStaz.get(s.id) ?? []) {
@@ -162,7 +163,7 @@ export function quadroStazioni(stazioni: Stazione[], oss: Osservazione[], serie:
     return { stazione: s, distanza: distanzaKm(lat, lon, s.lat, s.lon), dislivello: s.quota != null && q0 != null ? s.quota - q0 : null, letture, impiego: 'contesto' as ImpiegoStazione, motivo: '', stato: 'Attivo' as const };
   }).sort((a, b) => a.distanza - b.distanza);
   const fresca = (s: SchedaStazione) => s.letture.temp != null && ora - s.letture.temp.t <= 90 * 60000;
-  const quoteVicine = (s: SchedaStazione) => s.dislivello == null || Math.abs(s.dislivello) <= 150;
+  const quoteVicine = (s: SchedaStazione) => s.dislivello != null && Math.abs(s.dislivello) <= 150;
   const temps = schede.filter((s) => fresca(s) && quoteVicine(s) && s.distanza <= imp.raggi[1]).map((s) => s.letture.temp!.v);
   for (const s of schede) {
     const l = s.letture.temp; if (!l) continue;
@@ -177,6 +178,7 @@ export function quadroStazioni(stazioni: Stazione[], oss: Osservazione[], serie:
     if (!ultima || ora - ultima > 3 * ORA) { s.stato = 'Dato vecchio'; s.impiego = 'esclusa'; s.motivo = ultima ? 'Ultima lettura troppo vecchia per la stima di oggi.' : 'Nessuna lettura recente.'; }
     else if (!l) { s.motivo = 'Non misura la temperatura dell’aria: utile solo per le grandezze che ha.'; }
     else if (!fresca(s)) { s.stato = 'Dato vecchio'; s.impiego = 'esclusa'; s.motivo = 'Temperatura non aggiornata da oltre 90 minuti.'; }
+    else if (s.dislivello == null) s.motivo = 'Quota non nota: mostrata, ma non usata per la stima.';
     else if (!quoteVicine(s)) { s.stato = 'Escluso'; s.impiego = 'esclusa'; s.motivo = `Dislivello di ${Math.round(s.dislivello!)} m: con l’inversione notturna in valle può segnare più caldo del campo.`; }
     else if (l.q !== 'valida') { s.stato = 'Escluso'; s.impiego = 'esclusa'; s.motivo = l.motivo ?? 'Lettura non affidabile.'; }
     else if (raggio != null && s.distanza <= raggio) { s.impiego = 'usata'; s.motivo = 'Confronto in tempo reale con i modelli per la prossima notte.'; }

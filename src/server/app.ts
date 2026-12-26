@@ -10,7 +10,7 @@ import { casuale, cifra, decifra, impronta, uguali } from './cripto.ts';
 import { accoda, consegna, conta, impostazioni, passo, sporca, vapid, type Ambiente } from './lavori.ts';
 import { endpointValido } from './push.ts';
 
-export const VERSIONE = '1.2.1';
+export const VERSIONE = '1.2.2';
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type, x-consenso', 'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS', 'access-control-max-age': '86400' };
 const risposta = (d: unknown, stato = 200) => new Response(JSON.stringify(d), { status: stato, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...CORS } });
 class Errore extends Error { stato: number; constructor(stato: number, m: string) { super(m); this.stato = stato; } }

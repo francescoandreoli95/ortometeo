@@ -8,7 +8,7 @@ export interface Posizione { lat: number; lon: number; precisione: number | null
 export function Mappa({ v, su }: { v: Posizione; su: (p: Posizione) => void }) {
   const r = useRef<HTMLDivElement>(null), m = useRef<{ map: L.Map; mk: L.Marker } | null>(null), cb = useRef(su), [gps, sg] = useState(''); cb.current = su;
   useEffect(() => {
-    if (S.anteprima || !r.current) return; const map = L.map(r.current, { attributionControl: true, zoomControl: true }).setView([v.lat, v.lon], 14);
+    if (S.anteprima || !r.current) return; const map = L.map(r.current, { attributionControl: true, zoomControl: false }).setView([v.lat, v.lon], 14); L.control.zoom({ zoomInTitle: 'Ingrandisci', zoomOutTitle: 'Riduci' }).addTo(map);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map); map.attributionControl.setPrefix(false);
     const mk = L.marker([v.lat, v.lon], { draggable: true, keyboard: true, title: 'Punto del campo', icon: L.divIcon({ className: '', iconSize: [36, 46], iconAnchor: [18, 44], html: '<svg width="36" height="46" viewBox="0 0 36 46"><path d="M18 44C8 30 3 24 3 17a15 15 0 0 1 30 0c0 7-5 13-15 27Z" fill="#D00019" stroke="#fff" stroke-width="2.5"/><circle cx="18" cy="17" r="5.5" fill="#FFFFFF"/></svg>' }) }).addTo(map);
     mk.on('dragend', () => { const p = mk.getLatLng(); cb.current({ lat: +p.lat.toFixed(5), lon: +p.lng.toFixed(5), precisione: null }); }); map.on('click', (e: L.LeafletMouseEvent) => cb.current({ lat: +e.latlng.lat.toFixed(5), lon: +e.latlng.lng.toFixed(5), precisione: null }));

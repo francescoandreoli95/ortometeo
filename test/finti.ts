@@ -9,7 +9,7 @@ import { serieFinta, type Scenario } from './aiuto.ts';
 const NOMI: Record<string, string> = { temp: 'temperature_2m', ur: 'relative_humidity_2m', rugiada: 'dew_point_2m', pioggia: 'precipitation', neve: 'snowfall', nubi: 'cloud_cover', vento: 'wind_speed_10m', raffica: 'wind_gusts_10m', rad: 'shortwave_radiation', et0: 'et0_fao_evapotranspiration', tsuolo: 'soil_temperature_0cm', usuolo: 'soil_moisture_0_to_1cm', prob: 'precipitation_probability', codice: 'weather_code' };
 const META: Record<string, string> = { italia_meteo_arpae_icon_2i: 'italia_meteo_arpae_icon_2i', ecmwf_ifs: 'ecmwf_ifs', dwd_icon_eu_native: 'dwd_icon_eu', ncep_gfs013: 'ncep_gfs_global' };
 export class Mondo {
-  ora: number; scenario: Scenario; rotto = false; richieste: string[] = []; push: { t: number; endpoint: string; dati: any; ttl: number; urgenza: string }[] = []; pushStato = 201; pianta: { stato: number; json: any } = { stato: 200, json: { results: [] } }; foto: { n: number; exif: boolean; organi: string[] }[] = [];
+  ora: number; scenario: Scenario; rotto = false; limite = false; richieste: string[] = []; push: { t: number; endpoint: string; dati: any; ttl: number; urgenza: string }[] = []; pushStato = 201; pianta: { stato: number; json: any } = { stato: 200, json: { results: [] } }; foto: { n: number; exif: boolean; organi: string[] }[] = [];
   ecdh = createECDH('prime256v1'); auth = randomBytes(16);
   constructor(ora: number, s: Scenario) { this.ora = ora; this.scenario = s; this.ecdh.generateKeys(); }
   iscrizione(n = 'a') { return { endpoint: `https://fcm.googleapis.com/fcm/send/${n}`, keys: { p256dh: this.ecdh.getPublicKey().toString('base64url'), auth: this.auth.toString('base64url') } }; }
@@ -25,6 +25,7 @@ export class Mondo {
     if (this.rotto) throw new Error('rete assente');
     if (u.pathname.startsWith('/data/')) return J({ last_run_initialisation_time: Math.floor((this.ora - 5 * ORA) / (6 * ORA)) * 6 * 3600 });
     if (u.pathname === '/v1/forecast') {
+      if (this.limite) return J({ error: true, reason: 'Daily API request limit exceeded. Please try again tomorrow.' }, 429);
       const m = (META[u.searchParams.get('models')!] ?? u.searchParams.get('models')) as IdModello, s = serieFinta(m, this.ora, this.scenario, m.startsWith('italia') ? 3 : m === 'dwd_icon_eu' ? 5 : 15);
       return J({ elevation: 195, hourly: { time: Array.from({ length: s.n }, (_, k) => (s.t0 + k * ORA) / 1000), ...Object.fromEntries(variabili(m).map((v) => [NOMI[v]!, s.var[v]])) } });
     }

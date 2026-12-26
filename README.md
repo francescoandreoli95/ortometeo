@@ -28,7 +28,7 @@ Situazione al 26 dicembre 2026. Tre livelli diversi:
 | Uso senza rete | Codice pronto | Provato in Chrome | Mostra l'età dei dati | Un'apertura con rete |
 | Guida botanica senza IA | Codice pronto | Provata in Chrome | 20 piante in catalogo | Niente |
 | Riconoscimento con Pl@ntNet | Da configurare | Provato con risposte simulate | 500 richieste al giorno; mai provato con una chiave vera | Servizio e chiave gratuita |
-| Avvisi ad app chiusa | Da configurare | Servizio provato su SQLite e su D1 locale; messaggio decifrato e mostrato in Chrome | Mai provato su un account Cloudflare né su un iPhone. Il calcolo può superare i 10 ms del piano gratuito: in quel caso riprova ridotto | Installare il servizio |
+| Avvisi ad app chiusa | Da configurare | Servizio provato su SQLite e su D1 locale; messaggio decifrato e mostrato in Chrome | Mai provato su un account Cloudflare né su un iPhone. Il calcolo può superare i 10 ms del piano gratuito: in quel caso riprova ridotto. Da Cloudflare la quota di Open-Meteo può essere già esaurita da altri, perché gli indirizzi sono condivisi | Installare il servizio |
 | Promemoria fisso nel calendario | Codice pronto | File controllato | Non è un avviso meteo | Niente |
 | Sensori a mano e da CSV | Codice pronto | Doppioni, unità, azzeramento del contatore | | Un sensore |
 | Sensori via HTTPS e Home Assistant | Da configurare | Ricezione provata con dati simulati | Ecowitt e Home Assistant scritti dai manuali, non provati | Servizio e gateway |

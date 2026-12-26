@@ -79,6 +79,7 @@ Orari sempre in UTC (millisecondi). Sullo schermo Europe/Rome.
 ## Limiti noti
 
 - Cloudflare gratuito concede 10 ms di processore per esecuzione. Qui un calcolo del piano ha richiesto da 3 ms, a programma già avviato, fino a 14 ms al primo giro: può superarli. Su Cloudflare non è stato misurato. Il servizio fa un solo lavoro per volta e, se viene interrotto, riprova ridotto.
+- La quota gratuita di Open-Meteo vale per indirizzo di rete. Un telefono ha quasi sempre il suo; Cloudflare invece condivide gli indirizzi fra molti programmi, quindi la quota può risultare già esaurita da altri. In quel caso gli avvisi restano senza previsioni aggiornate e l'app lo mostra in Avvisi. Alternativa: il servizio su un computer tuo.
 - Il controllo parte ogni 5 minuti: il riepilogo può arrivare qualche minuto dopo l'ora scelta.
 - La consegna finale delle notifiche dipende da Apple o Google.
 

@@ -376,6 +376,7 @@ function urlOsservazioni(f, da, a, lat, lon, raggioKm, origine = ORIGINE_METEOHU
   });
   return `${origine}/api/observations?${p}`;
 }
+var QUOTE = { Bevagna: 205, "Bastia Umbra": 197, "La Bolsella": 696, Foligno: 222, Armenzano: 725, Petrignano: 210, "Ponte Nuovo di Torg.": 182, Bastardo: 325, Pianello: 249, "La Bruna": 247 };
 var CODICI = {
   B12101: { var: "temp", conv: (v) => Math.round((v - 273.15) * 10) / 10, lev: "103,2000,0,0" },
   B13003: { var: "ur", conv: (v) => v, lev: "103,2000,0,0" },
@@ -392,7 +393,8 @@ function leggiOsservazioni(j) {
     if (!s || typeof s.lat !== "number" || typeof s.lon !== "number") continue;
     const det = (k) => (s.details ?? []).find((x) => x.var === k)?.val;
     const id = `${s.net}:${s.lat},${s.lon}`;
-    stazioni.push({ id, nome: String(det("B01019") ?? s.ident ?? "Senza nome"), rete: String(s.net), lat: s.lat, lon: s.lon, quota: typeof det("B07030") === "number" ? det("B07030") : null });
+    const nome = String(det("B01019") ?? s.ident ?? "Senza nome");
+    stazioni.push({ id, nome, rete: String(s.net), lat: s.lat, lon: s.lon, quota: typeof det("B07030") === "number" ? det("B07030") : s.net === "dpcn-umbria" ? QUOTE[nome] ?? null : null });
     let pioggia = null;
     for (const p of d.prod ?? []) {
       if (p.var === "B13011") {
@@ -766,7 +768,7 @@ function quadroStazioni(stazioni, oss, serie, lat, lon, quota, ora, imp) {
     if (a) a.push(o);
     else m.set(o.var, [o]);
   }
-  const q0 = quota ?? serie.find((s) => s.quota != null)?.quota ?? null;
+  const q0 = quota ?? serie.find((s) => s.quota != null)?.quota ?? (distanzaKm(lat, lon, 42.9945, 12.5822) < 3 ? 195 : null);
   const schede = stazioni.map((s) => {
     const letture = {};
     for (const [v, a] of perStaz.get(s.id) ?? []) {
@@ -776,7 +778,7 @@ function quadroStazioni(stazioni, oss, serie, lat, lon, quota, ora, imp) {
     return { stazione: s, distanza: distanzaKm(lat, lon, s.lat, s.lon), dislivello: s.quota != null && q0 != null ? s.quota - q0 : null, letture, impiego: "contesto", motivo: "", stato: "Attivo" };
   }).sort((a, b) => a.distanza - b.distanza);
   const fresca = (s) => s.letture.temp != null && ora - s.letture.temp.t <= 90 * 6e4;
-  const quoteVicine = (s) => s.dislivello == null || Math.abs(s.dislivello) <= 150;
+  const quoteVicine = (s) => s.dislivello != null && Math.abs(s.dislivello) <= 150;
   const temps = schede.filter((s) => fresca(s) && quoteVicine(s) && s.distanza <= imp.raggi[1]).map((s) => s.letture.temp.v);
   for (const s of schede) {
     const l = s.letture.temp;
@@ -801,7 +803,8 @@ function quadroStazioni(stazioni, oss, serie, lat, lon, quota, ora, imp) {
       s.stato = "Dato vecchio";
       s.impiego = "esclusa";
       s.motivo = "Temperatura non aggiornata da oltre 90 minuti.";
-    } else if (!quoteVicine(s)) {
+    } else if (s.dislivello == null) s.motivo = "Quota non nota: mostrata, ma non usata per la stima.";
+    else if (!quoteVicine(s)) {
       s.stato = "Escluso";
       s.impiego = "esclusa";
       s.motivo = `Dislivello di ${Math.round(s.dislivello)} m: con l\u2019inversione notturna in valle pu\xF2 segnare pi\xF9 caldo del campo.`;
@@ -2465,7 +2468,7 @@ async function passo(am2) {
 }
 
 // src/server/app.ts
-var VERSIONE = "1.2.1";
+var VERSIONE = "1.2.2";
 var CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type, x-consenso", "access-control-allow-methods": "GET, POST, DELETE, OPTIONS", "access-control-max-age": "86400" };
 var risposta = (d, stato = 200) => new Response(JSON.stringify(d), { status: stato, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...CORS } });
 var Errore = class extends Error {
