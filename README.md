@@ -20,9 +20,9 @@ Situazione al 26 dicembre 2026. Tre livelli diversi:
 | Funzione | Stato | Prova eseguita | Limite | Cosa serve |
 |---|---|---|---|---|
 | Piano del giorno: gelo, caldo, acqua, vento, pioggia | Codice pronto | Prove automatiche e app in Chrome con fonti simulate | Soglie prudenziali: osserva le tue piante | Niente |
-| 17 previsioni in media pesata (15 modelli da Open-Meteo, MET Norway, DWD) | Operativo | Fonti lette dal vivo il 26/12/2026; app pubblicata in verifica | Uso non commerciale. I pesi vengono dagli errori degli ultimi tre giorni | Niente |
-| Tutte le stazioni entro 60 km (MeteoHub) in media pesata | Operativo | Fonti lette dal vivo il 26/12/2026; app pubblicata in verifica | La più vicina è Bevagna, a 7 km: a Cannara non c'è un termometro pubblico | Niente |
-| Quota e forma del terreno (INGV TINITALY) incrociate con il GPS | Operativo | Fonti lette dal vivo il 26/12/2026; app pubblicata in verifica | L'incrocio con il GPS è provato solo con un GPS simulato | Aprire «Posizione del campo» quando sei lì |
+| 17 previsioni in media pesata (15 modelli da Open-Meteo, MET Norway, DWD) | Operativo | L'app pubblicata ha ricevuto tutte e 17 per Cannara il 26/12/2026 | Uso non commerciale. I pesi vengono dagli errori degli ultimi tre giorni | Niente |
+| Tutte le stazioni entro 60 km (MeteoHub) in media pesata | Operativo | L'app pubblicata ha mediato 156 stazioni il 26/12/2026 | La più vicina è Bevagna, a 7 km: a Cannara non c'è un termometro pubblico | Niente |
+| Quota e forma del terreno (INGV TINITALY) incrociate con il GPS | Operativo | L'app pubblicata ha letto 192 m, pianura, per il punto di partenza di Cannara il 26/12/2026 | L'incrocio con il GPS è provato solo con un GPS simulato | Aprire «Posizione del campo» quando sei lì |
 | Clima storico (Open Data Umbria) | Operativo | Calcolato dagli archivi reali della Regione | Cannara ha pluviometro, non termometro; la sua pioggia si ferma al 15/09/2026 | Niente |
 | Luna, semine e lavori | Codice pronto | 49 fasi del 2027 confrontate con la tavola dell'osservatorio navale USA: scarto entro 2 minuti. Meteo e stagione provati con dati simulati | La luna è tradizione, senza prove scientifiche. Mesi indicativi per il Centro Italia, presi da calendari italiani; per rinvasi e diserbo è pratica comune | Niente |
 | Archivio piante, foto, diario | Codice pronto | Salvataggio, ricarica, copia e ripristino in Chrome | I dati stanno sul telefono: fai una copia ogni tanto | Niente |
